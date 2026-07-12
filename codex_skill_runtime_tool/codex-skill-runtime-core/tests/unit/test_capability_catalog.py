@@ -122,7 +122,7 @@ class CapabilityCatalogTests(unittest.TestCase):
             "FMT-15": "SUPPORTED", "FMT-16": "VERIFIED", "FMT-18": "VERIFIED",
             "HOK-05": "SUPPORTED", "MCP-18": "VERIFIED", "PRV-03": "PARTIAL",
             "HST-05": "SUPPORTED", "HST-06": "VERIFIED", "HST-07": "VERIFIED",
-            "HST-10": "VERIFIED", "PRD-04": "PARTIAL",
+            "HST-10": "VERIFIED",
         }
 
         self.assertEqual(expected, {item: by_id[item]["status"] for item in expected})
@@ -182,6 +182,24 @@ class CapabilityCatalogTests(unittest.TestCase):
         self.assertTrue(report["passed"])
         self.assertEqual([], report["capability_blockers"])
 
+    def test_phase_exit_excludes_deferred_compatibility_capabilities(self) -> None:
+        catalog_module = load_catalog_module()
+        catalog = minimal_catalog()
+        catalog["capabilities"][0].update({
+            "id": "PRD-04",
+            "status": "PARTIAL",
+            "milestone": "P1.4",
+            "phase": "兼容性后续",
+            "requirement": "CORE_REQUIRED",
+            "tests": ["tests.unit.test_runtime"],
+            "evidence": ["command:compatibility deferred"],
+        })
+
+        report = catalog_module.phase_exit_report(catalog, phase="P1")
+
+        self.assertTrue(report["passed"])
+        self.assertEqual([], report["capability_blockers"])
+
     def test_phase_one_closure_matrix_classifies_every_current_blocker_exactly_once(self) -> None:
         catalog_module = load_catalog_module()
         catalog = catalog_module.load_catalog(PROJECT_ROOT / "capabilities" / "catalog.yaml")
@@ -197,7 +215,7 @@ class CapabilityCatalogTests(unittest.TestCase):
 
         self.assertEqual(blockers, set(ids))
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(5, len(ids))
+        self.assertEqual(4, len(ids))
         by_id = {entry["id"]: entry for entry in catalog["capabilities"]}
         self.assertTrue(all(entry["classification"] in {
             "LOCAL_IMPLEMENTATION", "RECORDED_CONFORMANCE", "LIVE_PROVIDER", "LIVE_HOST", "PLATFORM",

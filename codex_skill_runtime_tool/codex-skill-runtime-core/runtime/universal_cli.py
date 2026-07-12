@@ -194,7 +194,8 @@ def _build_parser() -> argparse.ArgumentParser:
     retention.add_argument("--older-than-days", type=int, required=True)
     retention.add_argument("--dry-run", action="store_true")
 
-    sub.add_parser("release-gate", help="Run explicit hermetic release suites; zero discovery fails.")
+    sub.add_parser("business-gate", help="Run macOS-first business suites; zero discovery fails.")
+    sub.add_parser("release-gate", help="Run all release and future compatibility suites; zero discovery fails.")
     return parser
 
 
@@ -851,7 +852,7 @@ def _hook_worker_command(argv: list[str]) -> list[str]:
     commands = {
         "ui", "inspect", "skills", "agents", "plugins", "plugin", "run", "chat", "agent",
         "resume", "answer", "mcp-auth", "strict-smoke", "selftest", "runtime-mcp",
-        "runtime-worker", "runtime-hook-worker", "doctor", "retention", "release-gate",
+        "runtime-worker", "runtime-hook-worker", "doctor", "retention", "business-gate", "release-gate",
     }
     values = list(argv)
     index = next((position for position, value in enumerate(values) if value in commands), None)
@@ -1092,9 +1093,9 @@ def _dispatch_noninteractive(
                          sort_keys=True, ensure_ascii=False))
         return 0
 
-    if args.command_name == "release-gate":
+    if args.command_name in {"business-gate", "release-gate"}:
         tests_root = Path(__file__).resolve().parents[1] / "tests"
-        names = ("unit", "contract", "integration", "characterization", "e2e", "release")
+        names = _gate_suite_names(args.command_name)
         result = ReleaseGate(tuple(RequiredSuite(name, tests_root / name) for name in names)).run()
         print(json.dumps({"passed": result.passed, "suites": [item.__dict__ for item in result.suites]},
                          sort_keys=True, ensure_ascii=False))
@@ -1102,6 +1103,15 @@ def _dispatch_noninteractive(
 
     parser.error(f"Unknown command: {args.command_name}")
     return 2
+
+
+def _gate_suite_names(command_name: str) -> tuple[str, ...]:
+    names = ("unit", "contract", "integration", "characterization", "e2e")
+    if command_name == "release-gate":
+        return names + ("release",)
+    if command_name == "business-gate":
+        return names
+    raise ValueError(f"unknown gate: {command_name}")
 
 
 def _run_invocation(runtime: CodexSkillRuntime, config: RuntimeConfig, invocation: list[str]) -> RuntimeResult:

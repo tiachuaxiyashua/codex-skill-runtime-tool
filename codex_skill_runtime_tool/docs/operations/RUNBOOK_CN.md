@@ -63,7 +63,7 @@ skill-runtime --runtime-state-root <state-root> retention --older-than-days 30 -
 执行：
 
 ```bash
-skill-runtime --root codex-skill-runtime-core release-gate
+skill-runtime --root codex-skill-runtime-core business-gate
 python3 benchmarks/run_runtime_benchmark.py --compare-baseline
 ```
 
@@ -71,8 +71,8 @@ python3 benchmarks/run_runtime_benchmark.py --compare-baseline
 durable operation、Plugin/Async Hook 请求；v9-v12 增加 Decision/Memory/Trace/Cache/Large Result；
 v13-v16 增加 Outcome、event version、Process Session、Team member 和 Checkpoint。
 
-N-1 回滚时停止 runtime 与 detached worker，恢复升级前数据库备份，再安装上一 schema wheel并运行
-doctor。上一 wheel doctor 通过后才可接受流量。禁止旧二进制直接打开已经迁移到更高 schema 的数据库。
+N-1 回滚时停止 runtime 与 detached worker，恢复升级前数据库备份，再运行 doctor。禁止旧二进制
+直接打开已经迁移到更高 schema 的数据库。wheel 安装/旧 wheel 回滚属于后续兼容性阶段。
 
 ## SLO 与告警
 

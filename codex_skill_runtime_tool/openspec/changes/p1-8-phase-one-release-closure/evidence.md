@@ -571,6 +571,22 @@ The earlier schema 15 wheel section is intermediate evidence and is superseded b
 - `PRD-04` remains `PARTIAL` until a new commit produces six successful remote jobs and six retained
   portability artifacts. The first failed run is diagnostic evidence, not release qualification.
 
+## PDCA cycle 31: macOS-first scope boundary
+
+- PLAN: the active target is macOS business completeness, not six-platform release certification or wheel
+  installation qualification. The matrix had made unrelated Windows/Linux issues block Runtime delivery.
+- DO: the default GitHub workflow now runs one macOS Python 3.12 `business-gate`; wheel building, wheel
+  installation and portability artifacts remain available for a later compatibility phase but are removed from
+  the default path. `business-gate` runs unit, contract, integration, characterization and E2E; explicit
+  `release-gate` retains the release suite for future compatibility work.
+- CHECK: RED tests first proved there was no business gate, `PRD-04` remained a P1 blocker and CI required
+  wheel/portability. GREEN verification passed with 307 macOS business tests: 68 unit, 84 contract,
+  122 integration, 2 characterization and 31 E2E. Catalog validation, generated views, OpenSpec `12/12` and
+  evidence validation `5/5` passed.
+- ACT: `PRD-04` is an optional P3 compatibility capability and is removed from the P1 closure matrix. P1
+  `phase-exit` now has four official-provider blockers only: `PRV-02`, `PRV-03`, `PRV-08` and `PRV-09`.
+  No local or recorded evidence was promoted for these provider requirements.
+
 `python3 scripts/capability_catalog.py phase-exit --phase P1` intentionally exits nonzero with exactly 5
 capability blockers. The local closure matrix contains the same 5 IDs exactly once:
 

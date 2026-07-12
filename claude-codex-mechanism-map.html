@@ -281,7 +281,7 @@
       C('PRD-01','测试与产品化','Adapter Conformance Kit','CORE_REQUIRED','Format/Provider/Host/Tool','SUPPORTED','一期产品化','每类 adapter 有统一必测合同、fake server/host 和 capability fixture。','新增测试 adapter 不改 core tests。'),
       C('PRD-02','测试与产品化','版本化 Differential Fixtures','CORE_REQUIRED','Claude + Codex','VERIFIED','一期 Claude/Codex','冻结 CLI/schema/公开样本版本，记录预期差异与升级流程。','fixture 版本缺失使 gate 失败。'),
       C('PRD-03','测试与产品化','Clean Checkout 可移植性','CORE_REQUIRED','通用','SUPPORTED','一期发布门禁','测试不依赖特定 Skill repo、绝对路径、用户缓存或预装配置。','正式 root 与独立 root 结果一致。'),
-      C('PRD-04','测试与产品化','macOS/Linux/Windows','CORE_REQUIRED','三平台','PARTIAL','一期发布门禁','抽象 path、shell、process、lock、signal 和 install 行为。','三平台 CI 核心 suite 全绿。'),
+      C('PRD-04','测试与产品化','macOS/Linux/Windows','ECOSYSTEM_OPTIONAL','未来跨平台兼容','PARTIAL','兼容性后续','抽象 path、shell、process、lock、signal 和 install 行为。','在单独开启的兼容性阶段完成 macOS/Linux/Windows CI 核心 suite。'),
       C('PRD-05','测试与产品化','测试分层与零静默 Skip','CORE_REQUIRED','CI/Release','SUPPORTED','一期发布门禁','区分 hermetic、recorded、live provider、live host、soak；必测缺环境即 gate 不通过。','证据列出 pass/fail/skip；必测 skip=0。'),
       C('PRD-06','测试与产品化','稳定 CLI/API/Daemon/UI','CORE_REQUIRED','产品表面','VERIFIED','一期产品化','单一受支持 CLI、版本化 public API、daemon 和 UI 共享 service/repository。','package smoke 与 API compatibility tests。'),
       C('PRD-07','测试与产品化','Compatibility Doctor','CORE_REQUIRED','产品表面','SUPPORTED','一期产品化','报告格式字段、provider、host、tool、MCP 健康、降级、冲突和修复建议。','golden 覆盖缺依赖/版本错/握手失败/混合冲突。'),

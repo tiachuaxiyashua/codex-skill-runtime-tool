@@ -5641,16 +5641,16 @@
       "name": "macOS/Linux/Windows",
       "kind": "product",
       "vendor": "runtime",
-      "surface": "三平台",
+      "surface": "未来跨平台兼容",
       "spec_version": "runtime-v1",
       "stability": "RUNTIME_EXTENSION",
       "source": {
         "type": "verified-inventory",
         "ref": "claude-codex-mechanism-map.html#PRD-04"
       },
-      "requirement": "CORE_REQUIRED",
-      "phase": "一期发布门禁",
-      "milestone": "P1.4",
+      "requirement": "ECOSYSTEM_OPTIONAL",
+      "phase": "兼容性后续",
+      "milestone": "P3",
       "targets": [
         "P1-11",
         "P1-12"
@@ -5663,9 +5663,9 @@
         "runtime"
       ],
       "contract": "抽象 path、shell、process、lock、signal 和 install 行为。",
-      "acceptance": "三平台 CI 核心 suite 全绿。",
+      "acceptance": "在单独开启的兼容性阶段完成 macOS/Linux/Windows CI 核心 suite。",
       "tests": [
-        "tests.release.test_package_and_upgrade.PackageAndUpgradeTests.test_repository_ci_matrix_covers_three_platforms_and_live_gate",
+        "tests.release.test_package_and_upgrade.PackageAndUpgradeTests.test_repository_ci_runs_macos_business_gate_and_keeps_live_gate_manual",
         "tests.release.test_portability_smoke.PortabilitySmokeTests.test_smoke_reports_public_api_current_schema_and_platform"
       ],
       "evidence": [

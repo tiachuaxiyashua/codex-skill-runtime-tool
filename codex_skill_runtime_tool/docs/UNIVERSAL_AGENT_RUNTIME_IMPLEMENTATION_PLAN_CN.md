@@ -407,7 +407,7 @@ goal/collaboration/automation 差分通过；状态文件近似实现不再被�
 - [ ] 实现增量 context、compaction、blob 引用、分页和 backpressure。
 - [ ] 对 RTK 类压缩器做 A/B；只有节省 token 且语义 corpus 不回退时才默认启用。
 
-#### 工作包 P1.4-C：三平台和产品化
+#### 工作包 P1.4-C：macOS 产品化
 
 **Files:**
 
@@ -420,7 +420,8 @@ goal/collaboration/automation 差分通过；状态文件近似实现不再被�
 
 - [ ] 收敛单一 CLI/public API，UI/CLI/host 使用同一 service 和 repository。
 - [ ] 完成 package、schema upgrade/rollback、doctor、retention、capacity alert 和运维 runbook。
-- [ ] macOS/Linux/Windows clean checkout 和最小依赖 CI 全绿，必测 SKIP 为 0。
+- [ ] macOS clean checkout、独立 root 和业务 suite 全绿；Linux/Windows、wheel/install 和多 Python
+  验证保留为后续兼容阶段。
 
 验证：
 
@@ -430,7 +431,7 @@ python3 codex_skill_runtime_tool/benchmarks/run_runtime_benchmark.py --compare-b
 python3 -m unittest discover -s codex_skill_runtime_tool/codex-skill-runtime-core/tests/release
 ```
 
-Expected：Codex App 可调用 runtime 执行 Claude Skill 并在同 thread 完成 question/progress/result round-trip；Claude 方向对称；三平台 release gate 全绿。
+Expected：Codex App 可调用 runtime 执行 Claude Skill 并在同 thread 完成 question/progress/result round-trip；Claude 方向对称；macOS business gate 全绿。
 
 **P1.4/一期 Release Gate：** 发布首个可信内容环境生产版本 `v1.0.0`；冻结的 Claude/Codex、
 OpenAI/Anthropic、MCP 能力全部达到 catalog 声明；20 会话、性能、迁移、回滚和运维演练通过。

@@ -6,7 +6,8 @@ test or OpenSpec evidence. Passing the aggregate release suite therefore does no
 
 This change closes the remaining locally executable contracts for targets `P1-01` through `P1-14`, covering
 the blocker capability set from `BG-01` through `TLS-11`, while preserving explicit external gates for
-official provider credentials, real Codex App and Claude Code user threads, host UI, and Linux/Windows runs.
+official provider credentials, real Codex App and Claude Code user threads, and host UI. Linux/Windows and
+wheel-install portability are retained as a future compatibility phase and do not block macOS-first business close.
 
 ## What Changes
 
@@ -17,7 +18,8 @@ official provider credentials, real Codex App and Claude Code user threads, host
   provider and user-thread acceptance separate.
 - Complete the frozen MCP protocol inventory and Claude/Codex format and Hook conformance contracts.
 - Complete Workflow, child-agent, Team, Goal, Monitor, Channel and Automation recovery contracts.
-- Run release, differential, soak, selftest, benchmark, package, portability and strict phase-exit gates.
+- Run macOS business, differential, soak, selftest, benchmark and strict phase-exit gates. Retain package and
+  portability gates for the future compatibility phase.
 
 ## Impact
 

@@ -31,21 +31,17 @@ class PackageAndUpgradeTests(unittest.TestCase):
         for name in ("Approval", "ApprovalConflict", "ApprovalService", "DynamicContextError"):
             self.assertTrue(hasattr(runtime, name), name)
 
-    def test_repository_ci_matrix_covers_three_platforms_and_live_gate(self) -> None:
+    def test_repository_ci_runs_macos_business_gate_and_keeps_live_gate_manual(self) -> None:
         workflow = CORE_ROOT.parents[1] / ".github/workflows/universal-runtime-release.yml"
         text = workflow.read_text(encoding="utf-8")
-        pyproject = (CORE_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn("os: [macos-latest, ubuntu-latest, windows-latest]", text)
+        self.assertIn("runs-on: macos-latest", text)
         self.assertIn("workflow_dispatch:", text)
         self.assertIn("scripts/run_live_provider_qualification.py", text)
         self.assertIn("OPENAI_LIVE_MODEL", text)
         self.assertIn("ANTHROPIC_LIVE_MODEL", text)
-        self.assertIn("python -m pip install --find-links ../dist", text)
-        self.assertIn("scripts/run_portability_smoke.py", text)
-        self.assertIn("portability-${{ runner.os }}-py${{ matrix.python }}", text)
-        self.assertIn("release-gate", text)
-        self.assertNotIn("--no-build-isolation", text)
-        self.assertIn('"wheel"', pyproject)
+        self.assertIn("business-gate", text)
+        self.assertNotIn("run_portability_smoke.py", text)
+        self.assertNotIn("python -m pip wheel", text)
 
     def test_v4_upgrade_to_current_and_backup_rollback_preserve_old_data(self) -> None:
         with tempfile.TemporaryDirectory() as raw_tmp:

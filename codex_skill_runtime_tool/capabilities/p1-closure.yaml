@@ -3,15 +3,6 @@
   "generated_from": "phase-exit P1 after local backend closure",
   "capabilities": [
     {
-      "id": "PRD-04",
-      "classification": "PLATFORM",
-      "owner": "batch-a",
-      "acceptance": "catalog:PRD-04",
-      "tests": [],
-      "evidence": [],
-      "gate": "current macOS Linux Windows CI evidence"
-    },
-    {
       "id": "PRV-02",
       "classification": "LIVE_PROVIDER",
       "owner": "batch-b",

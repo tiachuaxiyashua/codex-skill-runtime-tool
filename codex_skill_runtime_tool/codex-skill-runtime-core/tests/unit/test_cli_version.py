@@ -146,6 +146,18 @@ class CLIVersionTests(unittest.TestCase):
         self.assertEqual("C:/runtime/Scripts/skill-runtime.exe", installed_hook[0])
         self.assertEqual("runtime-hook-worker", installed_hook[-1])
 
+    def test_business_gate_excludes_release_compatibility_suite(self) -> None:
+        from runtime.universal_cli import _gate_suite_names
+
+        self.assertEqual(
+            ("unit", "contract", "integration", "characterization", "e2e"),
+            _gate_suite_names("business-gate"),
+        )
+        self.assertEqual(
+            ("unit", "contract", "integration", "characterization", "e2e", "release"),
+            _gate_suite_names("release-gate"),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -193,9 +193,9 @@ runtime 使用四类适配器，避免把格式、模型和宿主耦合：
 provider、Codex/Claude/standalone host、连续 session、Workflow/Team/Goal/Monitor/Channel、Runtime
 MCP、fail-closed Outcome、SQLite/WAL 和 20 会话恢复仍由已归档 OpenSpec 证据约束。
 
-一期仍不是正式跨平台 Close，原因不是存在完全缺失的实现，而是以下 acceptance 尚无当前证据：
+一期当前采用 macOS-first 业务验收。以下项目保留为明确的后续验证，不阻断 macOS 业务完成：
 
-- Linux、Windows 当前 commit CI。
+- Linux、Windows 当前 commit CI 与 wheel/install portability。
 - OpenAI Responses 与 Anthropic Messages 官方 live provider。
 - Codex App 与 Claude Code 真实用户 thread 内的反向 runtime 调用。
 - 真实宿主 UI 的 MCP App 展示，以及部分高级声明/宿主等价行为。
@@ -262,7 +262,7 @@ VERIFIED / DEPRECATED / BLOCKED_BY_UPSTREAM`。某次执行结果继续独立使
 | `P1.1` Claude/Codex 格式 | Skill、Command、Agent、Plugin、Hook、MCP config、混合声明 | `P1-02`、`P1-03`、`P1-04` | 冻结字段 100% 有状态；双方及 mixed differential 全绿 |
 | `P1.2` 原生 Provider 与连续会话 | OpenAI、Anthropic、Codex/Claude/Standalone Host、session | `P1-05`、`P1-06` | 10 轮、重启、resume、fork、steer、cancel 全绿且不全量重发 |
 | `P1.3` 高阶执行机制 | MCP/ToolProvider、Workflow、Teams、Goal、Monitor、Channels、Computer Use | `P1-13`、`P1-14`、`P1-06` | 每类至少一个真实 E2E；daemon 重启可恢复且不重复终态 |
-| `P1.4` 嵌入与生产发布 | 双向 runtime MCP、性能、三平台、package、doctor、retention、运维 | `P1-09`、`P1-10`、`P1-11`、`P1-12` | Codex/Claude 反向调用闭环；可信环境 release gate 通过 |
+| `P1.4` 嵌入与 macOS 业务发布 | 双向 runtime MCP、性能、doctor、retention、运维 | `P1-09`、`P1-10`、`P1-11`、`P1-12` | Codex/Claude 反向调用闭环；macOS business gate 通过 |
 
 详细工程任务、文件边界、依赖、验证命令和三期交付顺序见
 `docs/UNIVERSAL_AGENT_RUNTIME_IMPLEMENTATION_PLAN_CN.md`。
@@ -454,12 +454,12 @@ Claude 格式 Skill，并把问题、进度和结果返回同一 Codex thread；
 - [ ] 将 2,800 行内嵌 selftest 拆为标准、可独立运行的测试套件。
 - [ ] 建立 adapter conformance kit、fixture version 和 golden 更新流程。
 - [ ] 在干净临时目录和独立 checkout 中运行，不依赖特定 Skill 仓库。
-- [ ] 覆盖 macOS、Linux、Windows；覆盖 Python 支持版本和无可选依赖环境。
+- [ ] 当前覆盖 macOS 和独立 root；Linux、Windows、多 Python 和无可选依赖环境进入独立兼容阶段。
 - [ ] 区分 hermetic、recorded integration、live provider、live host 和 soak suite。
 - [ ] CI 必测项目不允许静默 `SKIP`；外部凭据 suite 使用明确的 release gate。
 - [ ] 生成兼容矩阵和测试证据清单。
 
-完成定义：独立 root 与正式 root 结果一致；三平台核心测试通过；release evidence 能追踪每个
+完成定义：独立 root 与正式 root 结果一致；macOS 核心测试通过；release evidence 能追踪每个
 目标编号；任何 fixture 缺失都会使对应 gate 失败。
 
 验收：clean checkout CI、matrix CI、package/install smoke、path/locale/shell variation、无
@@ -594,7 +594,7 @@ Ollama、vLLM 和 LM Studio。
 | 执行正确性 | fail-open 探针归零；所有终态可证明；失败注入和状态机测试全绿 |
 | 并发与状态 | 20 会话 30 分钟 soak、kill recovery、integrity check 全绿 |
 | 性能与扩展 | 达到冻结 SLO；10 轮重复 token 较基线下降至少 50%；adapter 可插拔 |
-| 测试与可移植 | clean checkout、独立 root、三平台和 release live gates 全绿，无必测 SKIP |
+| 测试与可移植 | macOS clean checkout、独立 root 和必需业务 live gates 全绿；跨平台验证在兼容阶段单独评分 |
 | 可维护与产品化 | adapter 不修改内核；稳定 API/migration/release/doctor/retention 全部具备 |
 
 任何一项未达到门槛时，不得在发布说明中标记为 10 分。评分必须链接到当次 release evidence，
@@ -665,7 +665,7 @@ openspec/changes/<target-id>-<name>/
 级验收。安全与权限隔离进入独立后续路线，不得通过删除现有安全检查来实现本路线功能。
 
 <!-- CAPABILITY_SUMMARY_START -->
-> Catalog 自动摘要：共 158 项；里程碑分布：`P1.0` 25 项、`P1.1` 23 项、`P1.2` 34 项、`P1.3` 47 项、`P1.4` 21 项、`P2` 2 项、`P3` 2 项、`security-later` 4 项。
+> Catalog 自动摘要：共 158 项；里程碑分布：`P1.0` 25 项、`P1.1` 23 项、`P1.2` 34 项、`P1.3` 47 项、`P1.4` 20 项、`P2` 2 项、`P3` 3 项、`security-later` 4 项。
 > 当前成熟度分布：`MISSING` 6 项、`NATIVE_PASS_THROUGH` 2 项、`PARTIAL` 6 项、`SUPPORTED` 114 项、`VERIFIED` 30 项。
 > 此区块由 `scripts/generate_capability_docs.py` 生成，禁止手工编辑。
 <!-- CAPABILITY_SUMMARY_END -->

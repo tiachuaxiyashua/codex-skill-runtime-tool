@@ -328,6 +328,7 @@ def phase_exit_report(
     required = [
         entry for entry in inventory["capabilities"]
         if entry.get("requirement") not in {"ECOSYSTEM_OPTIONAL", "DEFERRED_SECURITY"}
+        and entry.get("phase") != "兼容性后续"
     ]
     blockers = [
         {

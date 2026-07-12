@@ -1,0 +1,12 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "runtime-format-fixture",
+  "version": "1.0.0",
+  "description": "Public phase-one Claude plugin conformance fixture",
+  "author": {
+    "name": "Universal Agent Runtime"
+  },
+  "skills": [
+    "./"
+  ]
+}

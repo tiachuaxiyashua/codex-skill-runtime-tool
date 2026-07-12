@@ -1,0 +1,12 @@
+{
+  "name": "universal-runtime",
+  "version": "1.0.0",
+  "description": "Delegate Claude Code, Codex, or mixed-format skills to Universal Agent Runtime through MCP.",
+  "author": {
+    "name": "Universal Agent Runtime"
+  },
+  "skills": [
+    "./skills/use-universal-runtime"
+  ],
+  "mcpServers": "./.mcp.json"
+}

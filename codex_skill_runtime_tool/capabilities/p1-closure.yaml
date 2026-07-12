@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "generated_from": "phase-exit P1 after local backend closure",
+  "capabilities": [
+    {
+      "id": "PRD-04",
+      "classification": "PLATFORM",
+      "owner": "batch-a",
+      "acceptance": "catalog:PRD-04",
+      "tests": [],
+      "evidence": [],
+      "gate": "current macOS Linux Windows CI evidence"
+    },
+    {
+      "id": "PRV-02",
+      "classification": "LIVE_PROVIDER",
+      "owner": "batch-b",
+      "acceptance": "catalog:PRV-02",
+      "tests": [],
+      "evidence": [],
+      "gate": "official OpenAI record replay and live smoke"
+    },
+    {
+      "id": "PRV-03",
+      "classification": "LIVE_PROVIDER",
+      "owner": "batch-b",
+      "acceptance": "catalog:PRV-03",
+      "tests": [],
+      "evidence": [],
+      "gate": "official Anthropic record replay and live smoke"
+    },
+    {
+      "id": "PRV-08",
+      "classification": "LIVE_PROVIDER",
+      "owner": "batch-b",
+      "acceptance": "catalog:PRV-08",
+      "tests": [],
+      "evidence": [],
+      "gate": "official provider multimodal smoke"
+    },
+    {
+      "id": "PRV-09",
+      "classification": "LIVE_PROVIDER",
+      "owner": "batch-b",
+      "acceptance": "catalog:PRV-09",
+      "tests": [],
+      "evidence": [],
+      "gate": "official reasoning effort and usage evidence"
+    }
+  ]
+}

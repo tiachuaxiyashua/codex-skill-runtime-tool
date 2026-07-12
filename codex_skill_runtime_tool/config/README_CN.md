@@ -1,5 +1,9 @@
 # Runtime 配置说明
 
+本文描述当前 Codex CLI 子进程实现的配置方式，属于迁移期间的现行操作文档，不是最终的
+多 provider 配置规范。目标配置模型由 `../docs/UNIVERSAL_AGENT_RUNTIME_TARGET_CN.md` 中的
+`P1-05`、`P1-06` 和 `P1-12` 定义。
+
 本工程只保留一个运行配置入口：
 
 ```text

@@ -1,0 +1,7 @@
+{
+  "id": "codex-0.142.4-stable",
+  "owner": "openai",
+  "stability": "OBSERVED",
+  "source": "local:codex app-server generate-json-schema",
+  "last_verified": "2026-07-11"
+}

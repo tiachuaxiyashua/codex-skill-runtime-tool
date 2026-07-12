@@ -1,0 +1,7 @@
+{
+  "id": "claude-code-2.1.177",
+  "owner": "anthropic",
+  "stability": "OBSERVED",
+  "source": "local:claude --version and sdk-tools.d.ts",
+  "last_verified": "2026-07-11"
+}

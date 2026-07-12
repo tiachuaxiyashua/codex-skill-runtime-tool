@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -96,6 +97,54 @@ def run_lsp_command(command: list[str], *, project_root: Path, timeout: int = 30
         "stdout": completed.stdout[-20000:],
         "stderr": completed.stderr[-20000:],
     }
+
+
+def inspect_code_intelligence(
+    project_root: Path,
+    source_file: Path,
+    *,
+    symbol: str,
+    executable: str = "clangd",
+    timeout: int = 30,
+) -> dict[str, Any]:
+    """Exercise a real clangd workspace and return a portable symbol-search projection."""
+    project_root = Path(project_root).resolve()
+    source_file = Path(source_file).resolve()
+    resolved = shutil.which(executable)
+    diagnostic = ""
+    if resolved:
+        probe = run_lsp_command(
+            [resolved, f"--check={source_file}", "--enable-config=false", "--log=error"],
+            project_root=project_root,
+            timeout=timeout,
+        )
+        if probe["status"] != "OK":
+            return {**probe, "backend": "clangd", "matches": []}
+        backend = "clangd"
+        diagnostic = (probe.get("stderr") or probe.get("stdout") or "clangd check completed").strip()
+    else:
+        backend = "text-search"
+        diagnostic = f"LSP executable not found: {executable}; used deterministic text search"
+
+    matches = []
+    for path in sorted(project_root.rglob("*")):
+        if not path.is_file() or path.suffix.lower() not in {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp"}:
+            continue
+        try:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        for line_number, line in enumerate(lines, start=1):
+            start = 0
+            while symbol and (column := line.find(symbol, start)) >= 0:
+                matches.append({
+                    "file": str(path.relative_to(project_root)),
+                    "line": line_number,
+                    "column": column + 1,
+                    "preview": line.strip(),
+                })
+                start = column + len(symbol)
+    return {"status": "OK", "backend": backend, "matches": matches, "diagnostic": diagnostic}
 
 
 def _load_json(path: Path) -> Any:

@@ -71,6 +71,14 @@ class ToolExecutionError(RuntimeError):
     pass
 
 
+def _decoded_process_output(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return str(value)
+
+
 class ToolExecutor:
     def __init__(
         self,
@@ -300,7 +308,15 @@ class ToolExecutor:
         try:
             result = handler(parameters)
         except Exception as exc:
-            result = ToolResult(tool=tool, status="ERROR", summary=str(exc), data={})
+            data = {"error_type": type(exc).__name__}
+            if isinstance(exc, subprocess.TimeoutExpired):
+                data.update({
+                    "error_type": "TIMEOUT",
+                    "timeout_seconds": exc.timeout,
+                    "stdout": _decoded_process_output(exc.stdout),
+                    "stderr": _decoded_process_output(exc.stderr),
+                })
+            result = ToolResult(tool=tool, status="ERROR", summary=str(exc), data=data)
         if result.status == "ERROR":
             failure_results = self._fire_post_tool_failure_hooks(tool, parameters, result)
             block_reason = hook_block_reason(failure_results, assume_yes=self.assume_yes)
@@ -2026,6 +2042,16 @@ def _load_jsonl_file(path: Path) -> list[Any]:
 
 def _normalize_action_parameters(tool: str, parameters: dict[str, Any]) -> dict[str, Any]:
     normalized = dict(parameters)
+    if tool == "edit_file":
+        for target, aliases in {
+            "old": ("old_string", "old_text"),
+            "new": ("new_string", "new_text"),
+        }.items():
+            if target not in normalized:
+                for alias in aliases:
+                    if alias in normalized:
+                        normalized[target] = normalized[alias]
+                        break
     nested = normalized.get("arguments")
     if not isinstance(nested, dict):
         return normalized

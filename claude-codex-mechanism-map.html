@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Universal Agent Runtime 完整能力地图与三期实施计划</title>
+  <style>
+    :root {
+      --ink:#182027; --muted:#5c6872; --line:#cbd3d8; --line2:#e6eaed;
+      --paper:#fff; --canvas:#f2f4f5; --nav:#202a31; --accent:#146b5d;
+      --blue:#245f91; --blue-bg:#edf4f9; --green:#176b56; --green-bg:#e9f6f1;
+      --amber:#855a0c; --amber-bg:#fff5dc; --red:#973838; --red-bg:#fceded;
+      --gray:#59636c; --gray-bg:#eef1f3; --radius:6px;
+    }
+    *{box-sizing:border-box}
+    html{max-width:100%;overflow-x:clip;scroll-behavior:smooth;background:var(--canvas)}
+    body{max-width:100%;margin:0;overflow-x:clip;color:var(--ink);background:var(--canvas);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.65;letter-spacing:0}
+    code{font-family:"SFMono-Regular",Consolas,monospace;letter-spacing:0;padding:.08rem .28rem;border:1px solid #d8dde1;border-radius:3px;background:#f7f8f9;color:#164d72;overflow-wrap:anywhere}
+    a{color:#175e91;text-underline-offset:3px}
+    .topbar{position:sticky;top:0;z-index:30;border-bottom:1px solid #111;background:rgba(32,42,49,.98);color:#fff}
+    .topbar-inner{width:min(1480px,calc(100% - 32px));min-height:56px;margin:auto;display:flex;align-items:center;gap:24px}
+    .brand{font-size:14px;font-weight:750;white-space:nowrap}
+    nav{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none} nav::-webkit-scrollbar{display:none}
+    nav a{color:#dce2e6;text-decoration:none;font-size:13px;font-weight:650;white-space:nowrap}
+    main{width:min(1480px,calc(100% - 32px));margin:auto;padding:46px 0 72px}
+    .hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,.7fr);gap:30px;align-items:end;padding-bottom:34px;border-bottom:2px solid var(--nav)}
+    h1,h2,h3,p{margin-top:0} h1{max-width:980px;margin-bottom:16px;font-size:clamp(32px,5vw,58px);line-height:1.12;letter-spacing:0}
+    h2{margin-bottom:7px;font-size:clamp(25px,3vw,36px);line-height:1.25;letter-spacing:0} h3{letter-spacing:0}
+    .lead{max-width:960px;margin:0;color:var(--muted);font-size:19px}
+    .hero-fact,.callout{padding:17px;border:1px solid #8f9aa2;border-left:5px solid var(--blue);border-radius:var(--radius);background:#fff}
+    .hero-fact strong{display:block;margin-bottom:7px}.hero-fact p,.callout p{margin:0;color:var(--muted);font-size:14px}
+    section{scroll-margin-top:72px;padding:46px 0;border-bottom:1px solid var(--line)}
+    .section-head{display:grid;grid-template-columns:105px minmax(0,1fr);gap:18px;margin-bottom:24px}
+    .section-no{color:var(--blue);font:700 13px "SFMono-Regular",Consolas,monospace}.desc{max-width:1000px;margin:0;color:var(--muted)}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0}
+    .stat{min-height:88px;padding:15px;border:1px solid var(--line);background:#fff}.stat b{display:block;font-size:29px;line-height:1.15}.stat span{color:var(--muted);font-size:13px}
+    .notice{margin-top:18px;padding:14px 16px;border-left:4px solid var(--amber);background:var(--amber-bg);color:#573b0a;font-size:14px}
+    .grid2,.grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .panel{border:1px solid #8e99a2;background:#fff}.panel-head{padding:12px 15px;background:var(--nav);color:#fff;font-weight:750}.panel-body{padding:16px}.panel-body p:last-child{margin-bottom:0}
+    .flow{display:grid;gap:7px}.node{padding:10px 12px;border:1px solid var(--line);border-left:5px solid var(--blue);background:var(--blue-bg);font-size:14px}.node.exec{border-left-color:var(--green);background:var(--green-bg)}.node.warn{border-left-color:var(--amber);background:var(--amber-bg)}.arrow{text-align:center;color:var(--muted);font-size:13px}
+    .toolbar{position:sticky;top:56px;z-index:20;display:grid;grid-template-columns:minmax(240px,1fr) repeat(3,minmax(145px,.35fr));gap:9px;padding:12px;border:1px solid #8e99a2;background:#fff}
+    input,select{width:100%;min-height:39px;padding:8px 10px;border:1px solid #aeb8bf;border-radius:4px;background:#fff;color:var(--ink);font:inherit;font-size:14px}
+    .table-wrap{width:100%;max-width:100%;min-width:0;overflow:auto;contain:inline-size;border:1px solid var(--line);background:#fff}.cap-table{min-width:1380px;width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:9px 10px;border-bottom:1px solid var(--line2);vertical-align:top;text-align:left}th{position:sticky;top:0;background:var(--nav);color:#fff;font-size:12px;white-space:nowrap}
+    tr:last-child td{border-bottom:0}.cap-id{font-family:"SFMono-Regular",Consolas,monospace;font-weight:750;color:#174d73;white-space:nowrap}.cap-name{font-weight:750;min-width:165px}.contract{min-width:300px}.accept{min-width:280px}.platform{min-width:170px}
+    .tag{display:inline-block;margin:1px 3px 1px 0;padding:2px 6px;border:1px solid;border-radius:3px;font-size:11px;font-weight:750;white-space:nowrap}
+    .tag.core,.tag.p1{color:#174d73;background:var(--blue-bg);border-color:#abc9de}.tag.host,.tag.ref{color:#0d584a;background:var(--green-bg);border-color:#9fd3c8}.tag.p2,.tag.partial{color:#6c4807;background:#fff2d2;border-color:#dfc47d}.tag.p3,.tag.optional{color:#4d5962;background:var(--gray-bg);border-color:#c6cdd2}.tag.missing{color:#8d2d2d;background:var(--red-bg);border-color:#dfadad}.tag.pass{color:#5b4a1c;background:#f6f0dc;border-color:#d4c58e}.tag.required{color:#fff;background:#3d596d;border-color:#3d596d}.tag.deferred{color:#6e394e;background:#f6eaf0;border-color:#d7aec0}
+    .roadmap{display:grid;gap:12px}.phase{display:grid;grid-template-columns:180px minmax(0,1fr) 270px;gap:16px;padding:17px;border:1px solid var(--line);background:#fff}.phase h3{margin:0;font-size:17px}.phase p{margin:0;color:var(--muted);font-size:14px}.exit{padding-left:14px;border-left:3px solid var(--green);color:#23483f!important}
+    .checklist{margin:0;padding-left:21px}.checklist li{margin:6px 0}.source-list{list-style:none;margin:0;padding:0}.source-list li{display:grid;grid-template-columns:minmax(260px,.75fr) minmax(0,1.5fr);gap:15px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}.source-list li:last-child{border-bottom:0}.source-list span{color:var(--muted)}
+    .empty{padding:30px;text-align:center;color:var(--muted)}.footer{padding-top:32px;color:var(--muted);font-size:13px}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media(max-width:1050px){.hero,.grid3{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.toolbar{grid-template-columns:1fr 1fr}.phase{grid-template-columns:150px 1fr}.exit{grid-column:2}}
+    @media(max-width:700px){body{font-size:15px}.topbar-inner,main{width:min(100% - 24px,1480px)}.brand{display:none}nav{width:100%}.lead{font-size:17px}.section-head{grid-template-columns:1fr;gap:4px}.stats,.grid2,.toolbar{grid-template-columns:1fr}.toolbar{position:static}.phase{grid-template-columns:1fr}.exit{grid-column:auto}.source-list li{grid-template-columns:1fr;gap:4px}}
+    @media print{.topbar,.toolbar{display:none}html,body{background:#fff}main{width:100%;padding:0}section{padding:28px 0}.table-wrap{overflow:visible}.cap-table{min-width:0;font-size:9px}th{position:static}.phase{break-inside:avoid}}
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner"><div class="brand">UNIVERSAL AGENT RUNTIME</div><nav><a href="#verdict">结论</a><a href="#architecture">目标架构</a><a href="#matrix">完整矩阵</a><a href="#roadmap">三期计划</a><a href="#gates">验收门禁</a><a href="#sources">证据边界</a></nav></div></header>
+  <main>
+    <section class="hero" id="top">
+      <div><h1>完整能力地图与三期实施计划</h1><p class="lead">面向模型无关、格式可组合、宿主可嵌入的 Universal Agent Runtime。它不是 Claude 与 Codex 的功能对照海报，而是一份可筛选、可验收、可持续扩展的工程能力目录。</p></div>
+      <div class="hero-fact"><strong>权威账本与页面职责</strong><p><code>codex_skill_runtime_tool/docs/UNIVERSAL_AGENT_RUNTIME_TARGET_CN.md</code> 是唯一可打勾的目标账本；本页使用同一能力 ID 展示全景。任何“已支持”都必须链接测试证据，不能只凭工具名或 prompt 近似。</p></div>
+    </section>
+
+    <section id="verdict">
+      <div class="section-head"><div class="section-no">01 / VERDICT</div><div><h2>旧表覆盖了概念，不足以指导 runtime 改造</h2><p class="desc">旧表的 30 类机制适合作为入门地图，但合并粒度过大，混入硬件 Skill 产品案例，也漏掉了通用 runtime 真正决定生产稳定性的协议和状态合同。</p></div></div>
+      <div class="stats" id="stats"></div>
+      <div class="grid3">
+        <div class="panel"><div class="panel-head">必须在一期完成</div><div class="panel-body"><p>统一 IR、Claude/Codex 格式、混合声明、原生 provider/host adapter、连续会话、Workflow、Teams、Goal、Monitor、Channels 基础、Computer Use 参考后端、完整 MCP、执行正确性、20 会话事务状态和反向调用。</p></div></div>
+        <div class="panel"><div class="panel-head">二期只扩 provider</div><div class="panel-body"><p>DeepSeek 与 GLM 不是换一个 Base URL 就算完成。要覆盖其原生 reasoning、工具、结构化输出、缓存、多模态、搜索或异步能力，但复用一期内核的 Workflow、会话和状态语义。</p></div></div>
+        <div class="panel"><div class="panel-head">三期生态扩展</div><div class="panel-body"><p>其他模型厂商、更多 Channel 连接器、Computer Use 后端和 marketplace 生态进入三期。所有新适配器必须通过 conformance kit，不能向 execution kernel 散布厂商分支。</p></div></div>
+      </div>
+      <div class="notice"><strong>安全边界：</strong>按当前决策，一、二期只承诺可信内容环境。权限隔离、供应链和开放 Web 控制面列为延期债务，不能因此删掉已有检查，也不能把产品宣传为可安全执行不可信 Skill。</div>
+    </section>
+
+    <section id="architecture">
+      <div class="section-head"><div class="section-no">02 / ARCH</div><div><h2>格式、模型、宿主和工具四类能力必须解耦</h2><p class="desc">“Claude Skill 在 Codex App 中运行”不是格式转换一次就结束，而是发现、编译、规划、宿主委托、runtime 补齐、provider 调用和状态恢复共同完成。</p></div></div>
+      <div class="grid2">
+        <div class="flow"><div class="node">Claude / Codex / Runtime 原生声明</div><div class="arrow">↓ Format Adapters：发现、解析、来源、冲突</div><div class="node">Component Graph + Runtime IR + Compatibility Report</div><div class="arrow">↓ Planner：原生优先、runtime 补齐、降级显式</div><div class="node exec">Execution Kernel + Durable Event/Artifact Ledger</div><div class="arrow">↓ 可组合后端</div><div class="node exec">Model Provider + Host Adapter + Tool Provider</div></div>
+        <div class="panel"><div class="panel-head">混合能力执行规则</div><div class="panel-body"><ul class="checklist"><li>互补声明取并集；每个字段保留来源和作用域。</li><li>同一 canonical identity 去重，避免 Hook、MCP、Skill 重复触发。</li><li>冲突必须产生稳定 diagnostic，不静默选第一个。</li><li>宿主原生能力满足合同时优先使用；缺失部分由 runtime 补齐。</li><li>resume 固定组件快照；升级只能通过显式 session migration。</li><li>无法等价时返回 <code>DEGRADED</code> 或 <code>UNSUPPORTED</code>，不能伪装成功。</li></ul></div></div>
+      </div>
+    </section>
+
+    <section id="matrix">
+      <div class="section-head"><div class="section-no">03 / MATRIX</div><div><h2>原子能力矩阵</h2><p class="desc">每行是一项可以单独设计、实现和验收的合同。筛选后的结果仍使用固定能力 ID，可直接写入 OpenSpec change、测试名和 release evidence。</p></div></div>
+      <div class="toolbar">
+        <label class="sr-only" for="search">搜索能力</label>
+        <input id="search" type="search" placeholder="搜索 ID、能力、合同、验收或平台">
+        <label class="sr-only" for="domain">按领域筛选</label>
+        <select id="domain"><option value="">全部领域</option></select>
+        <label class="sr-only" for="phase">按阶段筛选</label>
+        <select id="phase"><option value="">全部阶段</option></select>
+        <label class="sr-only" for="status">按状态筛选</label>
+        <select id="status"><option value="">全部状态</option></select>
+      </div>
+      <div class="table-wrap"><table class="cap-table"><caption class="sr-only">Universal Agent Runtime 原子能力、状态、阶段和验收矩阵</caption><thead><tr><th scope="col">ID</th><th scope="col">领域 / 能力</th><th scope="col">必要性</th><th scope="col">标准 / 平台</th><th scope="col">当前</th><th scope="col">阶段</th><th scope="col">实现合同</th><th scope="col">完成与验收</th></tr></thead><tbody id="capRows"></tbody></table><div class="empty" id="empty" hidden>没有匹配的能力项。</div></div>
+    </section>
+
+    <section id="roadmap">
+      <div class="section-head"><div class="section-no">04 / ROADMAP</div><div><h2>三期实施计划</h2><p class="desc">阶段按依赖关系组织，不按页面分类逐列开发。测试、文档和产品规则从第一项 change 开始持续执行。</p></div></div>
+      <div class="roadmap">
+        <div class="phase"><h3>P1.0：治理与正确内核</h3><p>机器可读 catalog/生成器/版本档案 → <code>P1-01</code> IR → <code>P1-07</code> Outcome → <code>P1-08</code> SQLite/WAL。</p><p class="exit">出口：单一事实源无漂移；fail-open 归零；固定 20 会话 workload 和 kill recovery 不损坏状态。</p></div>
+        <div class="phase"><h3>P1.1：Claude/Codex 格式</h3><p><code>P1-02</code> Claude adapter → <code>P1-03</code> Codex adapter → <code>P1-04</code> 混合声明和执行计划。</p><p class="exit">出口：冻结格式字段 100% 有状态；Claude、Codex、mixed golden 与黑盒差分通过。</p></div>
+        <div class="phase"><h3>P1.2：Provider 与连续会话</h3><p><code>P1-05</code> OpenAI/Anthropic provider → <code>P1-06</code> Codex/Claude/Standalone host 和 session。</p><p class="exit">出口：10 轮、重启、resume、fork、steer、cancel 全绿且不全量重发。</p></div>
+        <div class="phase"><h3>P1.3：高阶执行机制</h3><p><code>P1-13</code> MCP/ToolProvider → <code>P1-14</code> Workflow、Teams、Goal、Monitor、Channels → Browser/Computer 参考后端。</p><p class="exit">出口：每类至少一个真实 E2E；daemon 重启后可恢复且不重复终态。</p></div>
+        <div class="phase"><h3>P1.4：嵌入与生产发布</h3><p><code>P1-09</code> 性能 → <code>P1-10</code> 反向调用 → <code>P1-11</code> 三平台 → <code>P1-12</code> package/doctor/retention/运维。</p><p class="exit">出口：Codex/Claude 反向调用闭环；可信环境生产 release gate 通过。</p></div>
+        <div class="phase"><h3>二期：DeepSeek + GLM</h3><p><code>P2-01</code> DeepSeek 原生 provider，<code>P2-02</code> GLM 原生 provider，<code>P2-03</code> 四 provider 混合验收；不重写工作流和会话内核。</p><p class="exit">出口：兼容接口与原生接口可协商；专有能力无静默丢失；20 会话混合 provider soak 通过。</p></div>
+        <div class="phase"><h3>三期：其他厂商与生态</h3><p><code>P3-*</code> Gemini、Qwen、Kimi、豆包、MiniMax、本地推理候选；扩展 Channels、Computer Use 和 marketplace connectors。</p><p class="exit">出口：每个新增 adapter 独立通过 conformance、真实 smoke、故障注入、resume 和混合 soak。</p></div>
+      </div>
+    </section>
+
+    <section id="gates">
+      <div class="section-head"><div class="section-no">05 / GATES</div><div><h2>怎样才允许打勾</h2><p class="desc">页面的能力数量不是分数。只有阶段范围内所有 REQUIRED 项满足以下证据门槛，才允许宣称对应维度 10 分。</p></div></div>
+      <div class="grid3">
+        <div class="panel"><div class="panel-head">格式与功能</div><div class="panel-body"><p>冻结公开版本；字段 100% 有 <code>SUPPORTED/DEGRADED/UNSUPPORTED</code> 状态；未知字段保留；golden、公开 fixture、真实宿主差分和混合组件 E2E 全绿。</p></div></div>
+        <div class="panel"><div class="panel-head">执行与会话</div><div class="panel-body"><p>结构化终态不变量、失败注入、timeout/cancel、重试幂等、10 轮连续会话、fork 隔离、compact、重启恢复、question round-trip 全绿。</p></div></div>
+        <div class="panel"><div class="panel-head">状态与发布</div><div class="panel-body"><p>20 会话 30 分钟 soak、kill -9、integrity check、三平台 clean checkout、package 升级回滚、doctor、必测零 SKIP，证据写入对应 change。</p></div></div>
+      </div>
+    </section>
+
+    <section id="sources">
+      <div class="section-head"><div class="section-no">06 / SOURCES</div><div><h2>证据边界与版本冻结</h2><p class="desc">本页是 2026-07-11 的架构 inventory，不替代目标版本的正式差分测试。Claude Code 和 Codex 均在快速演进，每次兼容发布都必须重新冻结版本。</p></div></div>
+      <ul class="source-list">
+        <li><span>Claude Code <code>2.1.177</code></span><span>本机 CLI、公开文档与 SDK tool schema；确认 Skills、Agents、Plugins、Hooks、MCP、Dynamic Workflows、Agent Teams、Channels、Goal、Monitors、Computer Use 等边界。</span></li>
+        <li><span>Codex CLI <code>0.142.4</code></span><span>本机 CLI 与 app-server 生成的 JSON Schema；确认 thread/turn/item、goal、collaboration、plugins、hooks、MCP、automations、browser/computer 等宿主合同。</span></li>
+        <li><a href="https://developers.openai.com/codex/codex-manual.md">OpenAI Codex manual</a><span>本次允许并尝试了 OpenAI Docs 官方路径，但端点返回 HTTP 403；因此 Codex 具体字段以本机版本 schema 为主要证据，待端点恢复后补做官方文档差分。</span></li>
+        <li><span>当前 runtime 源码探针</span><span><code>Workflow</code>、<code>TeamCreate</code>、<code>Monitor</code> 当前仅写入/读取轻量状态，不能作为真实工作流、团队协作和后台监控完成证据。</span></li>
+        <li><span>权威目标账本</span><span><code>codex_skill_runtime_tool/docs/UNIVERSAL_AGENT_RUNTIME_TARGET_CN.md</code>；后续 OpenSpec change 必须引用本页能力 ID 和账本目标编号。</span></li>
+      </ul>
+    </section>
+    <footer class="footer">本文件自包含，无外部 CSS、字体或图片依赖。项目引用使用仓库相对路径；官方 URL 只用于来源回查。</footer>
+  </main>
+
+  <script>
+    const C = (id, domain, name, need, platform, status, phase, contract, accept) => ({id,domain,name,need,platform,status,phase,contract,accept});
+    const capabilities = [
+      // CAPABILITY_DATA_START
+      C('KRN-01','统一内核','版本化 Runtime IR','CORE_REQUIRED','通用','SUPPORTED','一期核心','定义 ComponentSource、WorkflowSpec、AgentSpec、PluginSpec、HookSpec、ToolSpec、ModelCapabilities、Session、RuntimeEvent、ExecutionOutcome。','JSON Schema round-trip；未知扩展不丢失；schema migration 测试。'),
+      C('KRN-02','统一内核','来源与作用域追踪','CORE_REQUIRED','Claude + Codex + Runtime','SUPPORTED','一期核心','每个字段保留来源文件、格式、版本、scope、优先级和启用状态。','同字段多来源 golden 可解释最终值；诊断可定位文件。'),
+      C('KRN-03','统一内核','确定性声明合并','CORE_REQUIRED','混合组件','SUPPORTED','一期核心','互补能力取并集；canonical identity 去重；发现顺序不影响结果。','property-based 顺序测试；重复 Hook/MCP 不重复执行。'),
+      C('KRN-04','统一内核','冲突和未知能力诊断','CORE_REQUIRED','混合组件','SUPPORTED','一期核心','不可合并字段显式报冲突；未知字段保留并给出支持状态。','冲突 fixture 稳定；不存在静默 first-wins。'),
+      C('KRN-05','统一内核','能力协商与执行计划','CORE_REQUIRED','Provider + Host + Tool','SUPPORTED','一期核心','根据 Skill requirement、宿主原生能力和 provider 能力生成可观察计划。','调用前识别缺失；NATIVE/RUNTIME/DEGRADED 路径有 golden。'),
+      C('KRN-06','统一内核','版本化事件模型','CORE_REQUIRED','通用','SUPPORTED','一期核心','所有 turn、tool、hook、agent、workflow、channel、monitor 事件可排序、持久化和重放。','事件 schema、顺序、重复投递和 replay 测试。'),
+      C('KRN-07','统一内核','Artifact 与 Evidence Ledger','CORE_REQUIRED','通用','SUPPORTED','一期核心','产物、工具结果、Gate 证据使用稳定 ID、hash、类型和 provenance。','断线恢复后证据仍可引用；篡改/缺失可诊断。'),
+      C('KRN-08','统一内核','扩展注册机制','CORE_REQUIRED','未来厂商','SUPPORTED','一期核心','新 format/provider/host/tool adapter 通过注册表接入，不修改内核状态机。','测试 adapter 插件加载；架构依赖测试禁止反向耦合。'),
+      C('FMT-01','格式兼容','持久指令','FORMAT_REQUIRED','CLAUDE.md + AGENTS.md','SUPPORTED','一期 Claude/Codex','实现 user/project/managed/plugin 和目录层级作用域、优先级、provenance。','与目标 CLI 的加载结果差分；嵌套路径 fixture 全绿。'),
+      C('FMT-02','格式兼容','Skill 发现与 SKILL.md','FORMAT_REQUIRED','Claude + Codex','SUPPORTED','一期 Claude/Codex','支持多 root、nested、supporting files、scripts、references、assets、调用策略。','公开 fixture 与真实 CLI 差分；同名冲突不得静默。'),
+      C('FMT-03','格式兼容','Skill frontmatter 与 interface','FORMAT_REQUIRED','Claude + Codex agents/openai.yaml','SUPPORTED','一期 Claude/Codex','目标版本公开字段逐项解析；Codex interface、policy、dependencies、scope、enable 纳入 IR。','冻结字段表 100% 有状态；unknown round-trip。'),
+      C('FMT-04','格式兼容','Commands 与 MCP prompts','FORMAT_REQUIRED','Claude + Codex','SUPPORTED','一期 Claude/Codex','显式命令、参数替换、prompt 暴露、namespace 和可见性编译为 WorkflowSpec。','命令调用 golden；参数/缺参/冲突测试。'),
+      C('FMT-05','格式兼容','Agent 定义','FORMAT_REQUIRED','Claude agents + Codex agents','SUPPORTED','一期 Claude/Codex','模型、工具、Skills、memory、MCP、background、worktree 和权限元数据进入 AgentSpec。','公开 agent fixture 差分；unsupported 字段显式降级。'),
+      C('FMT-06','格式兼容','路径局部规则','FORMAT_REQUIRED','Claude rules + AGENTS scope','SUPPORTED','一期 Claude/Codex','按文件/目录计算有效指令集，保留覆盖原因。','跨目录操作 effective-context 差分。'),
+      C('FMT-07','格式兼容','参数与动态上下文','FORMAT_REQUIRED','Claude','VERIFIED','一期 Claude/Codex','支持公开参数替换、动态命令上下文和 context:fork；执行时机进入合同。','真实 Claude 黑盒差分；执行错误不能伪装加载成功。'),
+      C('FMT-08','格式兼容','Claude Plugin manifest','FORMAT_REQUIRED','Claude','SUPPORTED','一期 Claude/Codex','解析 Skill、Agent、Hook、MCP、LSP、Monitor、Bin、Settings、版本和命名空间。','官方/公开 plugin fixtures 通过；组件 enable 状态一致。'),
+      C('FMT-09','格式兼容','Codex Plugin manifest','FORMAT_REQUIRED','Codex','SUPPORTED','一期 Claude/Codex','解析 .codex-plugin、interface、skills、hooks、MCP、apps、依赖和元数据。','与 app-server plugin 状态和 schema 差分。'),
+      C('FMT-10','格式兼容','Plugin 生命周期','FORMAT_REQUIRED','Claude + Codex','SUPPORTED','一期 Claude/Codex','安装、启停、依赖、升级、卸载、auth/app 授权状态可诊断。','install/upgrade/rollback/uninstall 集成测试。'),
+      C('FMT-11','格式兼容','Marketplace 与分发元数据','ECOSYSTEM_OPTIONAL','Claude + Codex','MISSING','三期生态','支持查询、版本约束、来源锁定、共享和更新策略。','至少两类 registry fixture；离线锁定和升级回滚。'),
+      C('FMT-12','格式兼容','Hook 声明格式','FORMAT_REQUIRED','Claude + Codex','SUPPORTED','一期 Claude/Codex','matcher、handler、timeout、async、decision、exit code、hash/trust/provenance 完整编译。','目标版本 Hook schema 字段 100% 有状态。'),
+      C('FMT-13','格式兼容','MCP 配置格式','FORMAT_REQUIRED','Claude + Codex','SUPPORTED','一期 Claude/Codex','stdio/HTTP/SSE/WS、env、headers、OAuth、helper、scope 和 enable 状态。','双方配置 fixture 与 live handshake 差分。'),
+      C('FMT-14','格式兼容','Dynamic Workflow 声明','FORMAT_REQUIRED','Claude .claude/workflows','VERIFIED','一期 Claude/Codex','解析 workflow 文件、agent/parallel/pipeline/phase、scriptPath、cache、async、resumeFromRunId。','真实 Claude workflow fixture 与运行 trace 差分。'),
+      C('FMT-15','格式兼容','Monitor 声明','FORMAT_REQUIRED','Claude Plugin Monitor','SUPPORTED','一期 Claude/Codex','解析命令、timeout、persistent 和事件映射；不是只读取 session 状态。','逐行 stdout 事件、超时、TaskStop、session stop 测试。'),
+      C('FMT-16','格式兼容','Channels 与 Automation 声明','FORMAT_REQUIRED','Claude Channels + Codex Automations','VERIFIED','一期参考实现','把 push channel、thread heartbeat、schedule/automation 分别编译为 ChannelSpec/AutomationSpec。','至少一种 Channel 和一种 Automation 真实 E2E。'),
+      C('FMT-17','格式兼容','Config/Profile/Requirements','FORMAT_REQUIRED','Claude + Codex','SUPPORTED','一期 Claude/Codex','解析 user/project/managed 配置、profile、requirements、feature flags 和有效来源，保留未知扩展。','与目标 CLI effective config 差分；版本冲突和缺失 requirement 可诊断。'),
+      C('FMT-18','格式兼容','Plugin Apps/Connectors/Interface','FORMAT_REQUIRED','Codex Apps + Claude integrations','VERIFIED','一期 Claude/Codex','解析 app/interface/connector 元数据、授权状态、UI resource 和工具绑定，不与 Skill 指令混为一体。','至少一个 Codex App/plugin fixture 和授权生命周期 E2E。'),
+      C('HOK-01','Hooks','生命周期事件覆盖','FORMAT_REQUIRED','Claude + Codex','SUPPORTED','一期 Claude/Codex','建立双方版本化事件矩阵，映射到 canonical event，保留 vendor extension。','所有公开事件有 SUPPORTED/DEGRADED/UNSUPPORTED 状态。'),
+      C('HOK-02','Hooks','匹配、顺序和作用域','CORE_REQUIRED','通用','SUPPORTED','一期核心','确定 handler 匹配、优先级、串并行、嵌套 agent/plugin 作用域。','顺序和短路差分；同 hook 去重。'),
+      C('HOK-03','Hooks','Command/Prompt/Agent handlers','FORMAT_REQUIRED','Claude + Codex','SUPPORTED','一期 Claude/Codex','三类 handler 使用统一输入输出和可观察执行记录。','handler 成功、失败、超时、结构错误测试。'),
+      C('HOK-04','Hooks','决策与退出码语义','CORE_REQUIRED','通用','SUPPORTED','一期核心','BLOCK/ALLOW/ASK/CONTINUE 及退出码必须改变结构化控制流。','黑盒差分；冲突决策与 fail-closed 测试。'),
+      C('HOK-05','Hooks','异步 Hook','HOST_REQUIRED','Claude + Codex','SUPPORTED','一期 Claude/Codex','异步任务持久化、可取消、可恢复，并把结果关联原事件。','进程重启和重复通知不丢失、不重复终态。'),
+      C('HOK-06','Hooks','Compaction 前后生命周期','HOST_REQUIRED','Claude + Codex','VERIFIED','一期 Claude/Codex','压缩前固化目标、任务、artifact；压缩后恢复有效上下文。','pre/post compact payload 差分与连续性测试。'),
+      C('MCP-01','MCP','Transport 与初始化','FORMAT_REQUIRED','MCP','SUPPORTED','一期核心','stdio、Streamable HTTP、SSE 和适用 WS 的初始化、版本协商和 capability exchange。','MCP conformance servers；握手失败显示不可用。'),
+      C('MCP-02','MCP','Tools list/call/change','FORMAT_REQUIRED','MCP','SUPPORTED','一期核心','工具发现、分页、调用、schema、list_changed 和错误映射。','协议 fixture、动态增删和错误注入测试。'),
+      C('MCP-03','MCP','Resources 与 templates','FORMAT_REQUIRED','MCP','SUPPORTED','一期核心','resources/list/read/subscribe、templates、change notification 和内容类型。','分页、订阅更新、二进制/文本内容测试。'),
+      C('MCP-04','MCP','Prompts','FORMAT_REQUIRED','MCP','SUPPORTED','一期核心','prompts/list/get、参数 schema、change notification 和 host command 暴露。','协议 conformance 与命令映射测试。'),
+      C('MCP-05','MCP','Elicitation','FORMAT_REQUIRED','MCP','SUPPORTED','一期核心','服务器提问映射为可持久化 human input，回答后恢复原调用。','重启、拒绝、取消、schema validation E2E。'),
+      C('MCP-06','MCP','Sampling','FORMAT_REQUIRED','MCP','SUPPORTED','一期核心','MCP server 的 sampling 请求经 capability/policy 路由到 provider。','嵌套调用、取消、token usage、递归上限测试。'),
+      C('MCP-07','MCP','Roots','FORMAT_REQUIRED','MCP','SUPPORTED','一期核心','对 server 暴露动态 workspace roots 和变更通知。','多 root、root change、不可用 root 测试。'),
+      C('MCP-08','MCP','Completion','FORMAT_REQUIRED','MCP','SUPPORTED','一期核心','实现 prompt/resource 参数 completion 协议。','官方 conformance 与分页测试。'),
+      C('MCP-09','MCP','Progress 与取消','CORE_REQUIRED','MCP','SUPPORTED','一期核心','progress token、notifications/cancelled 和 runtime cancel 双向传播。','长调用进度、取消 race、断线恢复。'),
+      C('MCP-10','MCP','Logging 与 notifications','CORE_REQUIRED','MCP','SUPPORTED','一期核心','logging level、message、server notification 进入事件账本并支持背压。','噪声限流、顺序、重连后不重复。'),
+      C('MCP-11','MCP','健康、重连与进程监督','CORE_REQUIRED','MCP','SUPPORTED','一期核心','握手健康、退避重连、stdio 子进程生命周期和能力变更。','kill server、重启、指数退避、状态 UI 测试。'),
+      C('MCP-12','MCP','认证与授权状态','FORMAT_REQUIRED','MCP OAuth/helpers','SUPPORTED','一期 Claude/Codex','OAuth、header helper、authCommand 的状态和错误进入 compatibility report。','缺凭据/过期/刷新/用户拒绝测试。'),
+      C('MCP-13','MCP','Runtime 作为 MCP Server','HOST_REQUIRED','Codex + Claude host','VERIFIED','一期反向调用','暴露 discover/compatibility/start/continue/answer/events/cancel/artifacts。','真实 Codex App 和 Claude Code 双向 E2E。'),
+      C('MCP-14','MCP','递归路由防护','CORE_REQUIRED','Runtime MCP','VERIFIED','一期反向调用','携带 routing lineage、最大深度和 loop detection，避免 runtime 自调用。','直接/间接循环 fixture 必须快速失败。'),
+      C('MCP-15','MCP','长任务与任务状态','FORMAT_REQUIRED','MCP 长运行操作','SUPPORTED','一期核心','将协议版本支持的 task/long-running operation、poll、result、cancel 和 expiry 映射到 runtime job。','异步完成、轮询、取消、过期、server restart conformance。'),
+      C('MCP-16','MCP','Annotations/Icons/Metadata','FORMAT_REQUIRED','MCP','SUPPORTED','一期核心','保留 tool/resource/prompt annotations、title、icon、audience、priority 和 side-effect hints，未知元数据不丢失。','元数据 round-trip；host UI/compatibility report 可观察。'),
+      C('MCP-17','MCP','Client/Server Instructions','FORMAT_REQUIRED','MCP','SUPPORTED','一期核心','保留 clientInfo/serverInfo、instructions 和 capability extension，进入组件快照与上下文预算。','初始化差分；instructions 变更和未知 extension 测试。'),
+      C('MCP-18','MCP','MCP Apps/UI Resources','HOST_REQUIRED','MCP Apps + Codex Apps','VERIFIED','一期参考实现','支持 UI resource、tool-to-view binding、消息桥和 artifact 引用；无 UI host 时可降级为工具。','至少一个交互 UI resource E2E 和 headless fallback。'),
+      C('PRV-01','模型 Provider','厂商中立 Provider API','PROVIDER_REQUIRED','通用','SUPPORTED','一期核心','capabilities、create/resume turn、stream、tool、structured output、usage、cancel、retry、errors。','provider contract kit 可被 fake adapter 完整实现。'),
+      C('PRV-02','模型 Provider','OpenAI 原生 Adapter','PROVIDER_REQUIRED','OpenAI Responses','NATIVE_PASS_THROUGH','一期 OpenAI/Anthropic','直接使用原生 API 和状态能力，不只封装 codex exec。','record/replay + live smoke；工具、流、取消、usage。'),
+      C('PRV-03','模型 Provider','Anthropic 原生 Adapter','PROVIDER_REQUIRED','Anthropic Messages','PARTIAL','一期 OpenAI/Anthropic','支持原生 stream、tool use、prompt caching 和扩展字段。','record/replay + live Claude model smoke。'),
+      C('PRV-04','模型 Provider','模型能力目录','PROVIDER_REQUIRED','通用','SUPPORTED','一期核心','记录上下文、多模态、reasoning、工具、结构化输出、缓存和限制。','模型 requirement 调用前协商；版本化快照。'),
+      C('PRV-05','模型 Provider','流式事件归一化','CORE_REQUIRED','所有 Provider','SUPPORTED','一期核心','文本、reasoning、tool delta、usage、error 映射到 RuntimeEvent，保留 vendor data。','chunk 边界随机化和中断重放测试。'),
+      C('PRV-06','模型 Provider','Tool calling 循环','CORE_REQUIRED','所有 Provider','SUPPORTED','一期核心','并行/串行工具、tool_call_id、结果关联和最大轮次统一。','跨 provider golden；丢失/重复 tool result 失败。'),
+      C('PRV-07','模型 Provider','Structured output','CORE_REQUIRED','所有 Provider','SUPPORTED','一期核心','原生 schema 优先，受控 fallback；校验失败进入修复或失败状态。','合法/非法/截断 JSON 和 schema 差分。'),
+      C('PRV-08','模型 Provider','多模态输入输出','PROVIDER_REQUIRED','OpenAI + Anthropic','PARTIAL','一期 OpenAI/Anthropic','图片、文件和适用音频内容采用统一引用与 provider 编码。','两 provider 图片/文件 smoke；unsupported 调用前报告。'),
+      C('PRV-09','模型 Provider','Reasoning 与 effort','PROVIDER_REQUIRED','所有 Provider','PARTIAL','一期核心','统一公开控制面并保留厂商专有字段，不泄漏私有推理。','能力不足时降级显式；usage 可观测。'),
+      C('PRV-10','模型 Provider','缓存与 token usage','CORE_REQUIRED','所有 Provider','SUPPORTED','一期核心','统一输入/输出/cache/reasoning token 与缓存命中元数据。','账单 usage 与 provider 响应一致；缺失项标 unknown。'),
+      C('PRV-11','模型 Provider','限流、重试、取消和错误分类','CORE_REQUIRED','所有 Provider','SUPPORTED','一期核心','429/5xx/timeout/auth/context/tool error 稳定分类；重试尊重幂等和 Retry-After。','故障注入矩阵与 cancel race 测试。'),
+      C('PRV-12','模型 Provider','模型路由与 fallback','CORE_REQUIRED','所有 Provider','SUPPORTED','一期核心','按能力、成本、延迟和显式偏好路由；fallback 不可丢失必需能力。','路由 golden；能力降级必须请求确认或失败。'),
+      C('PRV-13','模型 Provider','DeepSeek 原生 Adapter','PROVIDER_REQUIRED','DeepSeek','MISSING','二期 DeepSeek/GLM','覆盖原生 reasoning、tools、structured、cache、usage 和目标版本 FIM。','原生/兼容路径差分与 live API gate。'),
+      C('PRV-14','模型 Provider','GLM 原生 Adapter','PROVIDER_REQUIRED','GLM','MISSING','二期 DeepSeek/GLM','覆盖 reasoning、tools、structured、搜索、知识库、文件、多模态和异步能力。','原生/兼容路径差分与 live API gate。'),
+      C('PRV-15','模型 Provider','其他厂商 Adapter','ECOSYSTEM_OPTIONAL','Gemini/Qwen/Kimi/豆包等','MISSING','三期生态','每厂商先冻结公开能力，不以 OpenAI-compatible 可调用代替原生支持。','独立 conformance、live、resume 和混合 soak。'),
+      C('HST-01','宿主适配','Codex app-server Adapter','HOST_REQUIRED','Codex','SUPPORTED','一期 Claude/Codex','使用 thread/turn/item 和结构化通知；runtime 管理而非偶然透传。','app-server schema/实时 API 差分。'),
+      C('HST-02','宿主适配','Claude Code Host Adapter','HOST_REQUIRED','Claude Code','VERIFIED','一期 Claude/Codex','使用公开 session/stream/permission/SDK 能力并映射 Runtime IR。','真实 CLI/SDK continuity 与事件差分。'),
+      C('HST-03','宿主适配','Standalone Host','HOST_REQUIRED','Runtime CLI/daemon/UI','SUPPORTED','一期核心','无 Codex/Claude 客户端时由 provider + runtime tools 独立执行。','同 workflow 独立 E2E，结果合同一致。'),
+      C('HST-04','宿主适配','宿主能力发现','CORE_REQUIRED','所有 Host','SUPPORTED','一期核心','动态报告 session、browser、computer、goal、agent、approval、automation 等能力和版本。','host capability snapshot 与真实调用一致。'),
+      C('HST-05','宿主适配','原生与 Runtime 混合执行','CORE_REQUIRED','所有 Host','SUPPORTED','一期核心','单一 Skill 可同时使用 Claude/Codex/runtime 能力，不按厂商互斥。','三 host mixed fixture 能力集合等价。'),
+      C('HST-06','宿主适配','Codex 反向调用入口','HOST_REQUIRED','Codex Plugin + Skill','VERIFIED','一期反向调用','Codex 发现 runtime，在后台运行非原生 Skill，回传问题、进度、artifact 和结果。','Codex App 单 thread 完整 E2E。'),
+      C('HST-07','宿主适配','Claude 反向调用入口','HOST_REQUIRED','Claude Plugin + Skill','VERIFIED','一期反向调用','Claude 对称调用 runtime，并保持可取消、可恢复和结果关联。','Claude Code 完整 E2E。'),
+      C('HST-08','宿主适配','Plan/Review/Execution Modes','HOST_REQUIRED','Claude + Codex','SUPPORTED','一期 Claude/Codex','将 plan、review、normal execution 等公开模式映射为交互和工具合同，resume 后保持不漂移。','模式切换、resume、review 输出和 unsupported host 降级测试。'),
+      C('HST-09','宿主适配','Approval Request/Response','HOST_REQUIRED','Claude + Codex + Standalone','VERIFIED','一期 Claude/Codex','统一 approval request、scope、decision、expiry 和恢复语义；这不等同于已完成安全隔离。','ask/allow/deny、断线、过期、多 pending approval E2E。'),
+      C('HST-10','宿主适配','Parallel Sessions/Agent View','HOST_REQUIRED','Codex App + Claude Agent View','VERIFIED','一期参考实现','列出、派发、观察和切换多个独立 session，保持 session identity、状态和 artifact 隔离。','20 session 可观察；切换/取消不会串话；至少一个宿主 UI E2E。'),
+      C('SES-01','会话交互','持久 Session/Thread/Turn/Item','CORE_REQUIRED','通用','SUPPORTED','一期核心','建立稳定 ID、关系、版本和状态，不依赖 transcript 拼接模拟。','重启后实体关系一致；schema/invariant tests。'),
+      C('SES-02','会话交互','自然连续多轮','HOST_REQUIRED','Codex + Claude + Standalone','VERIFIED','一期 Claude/Codex','10 轮不重发完整历史；使用原生 resume 或 provider conversation state。','10 轮 continuity 与重复 token 基准。'),
+      C('SES-03','会话交互','Resume','CORE_REQUIRED','通用','SUPPORTED','一期核心','恢复同一组件快照、provider、tool set、policy、pending work 和 event cursor。','进程重启、宿主断线、问题暂停后恢复。'),
+      C('SES-04','会话交互','Fork','CORE_REQUIRED','通用','SUPPORTED','一期核心','从指定 turn 分叉，父子共享只读历史但状态和写入隔离。','父子互不污染；并行继续测试。'),
+      C('SES-05','会话交互','Checkpoint 与 Rollback','HOST_REQUIRED','支持宿主 + Runtime','SUPPORTED','一期 Claude/Codex','区分对话状态、runtime 状态和工作区快照；报告可回滚范围。','checkpoint 后工具/文件/会话回退合同测试。'),
+      C('SES-06','会话交互','Compaction','CORE_REQUIRED','通用','SUPPORTED','一期核心','使用真实预算触发，摘要可重放，保存目标、任务、决定和 artifact 引用。','compact 前后任务行为与关键事实一致。'),
+      C('SES-07','会话交互','Steer','HOST_REQUIRED','Codex + 可映射 Host','SUPPORTED','一期 Claude/Codex','运行中接受新用户方向并定义当前工具/turn 的处理顺序。','steer race 与事件顺序测试。'),
+      C('SES-08','会话交互','Interrupt 与 Cancel','CORE_REQUIRED','通用','SUPPORTED','一期核心','取消向 provider、tool、MCP、agent、workflow 和 monitor 传播并到达一致终态。','每层 cancel 注入；无悬挂 worker。'),
+      C('SES-09','会话交互','Human input / Decision Inbox','CORE_REQUIRED','通用','SUPPORTED','一期核心','问题持久化、结构化选项、回答版本、过期与拒绝语义。','question round-trip、重启、多个 pending 问题测试。'),
+      C('SES-10','会话交互','Archive/Delete/Retention','HOST_REQUIRED','通用','SUPPORTED','一期产品化','归档、软删除、清理和引用完整性一致，支持容量策略。','retention dry-run、恢复、引用保护测试。'),
+      C('SES-11','会话交互','Session 迁移','CORE_REQUIRED','通用','SUPPORTED','一期产品化','组件/provider/schema 升级只能显式迁移，有预检和回滚。','旧版本 fixture upgrade/rollback rehearsal。'),
+      C('SES-12','会话交互','Memory Scopes 与晋升','CORE_REQUIRED','Claude + Codex + Runtime','SUPPORTED','一期核心','区分 turn/session/project/user/agent memory；记录来源、更新和晋升，项目事实仍以 artifact 为权威。','跨 session 读取、scope 隔离、冲突、遗忘和 artifact 优先级测试。'),
+      C('ORC-01','编排与 Agent','Agentic Loop','CORE_REQUIRED','通用','SUPPORTED','一期核心','模型-工具循环有预算、最大轮次、终态和结构化证据。','成功/失败/阻塞/取消 exhaustive tests。'),
+      C('ORC-02','编排与 Agent','Task/Todo DAG','CORE_REQUIRED','通用','SUPPORTED','一期核心','任务依赖、owner、状态、artifact、blocker 和完成不变量可执行。','未清依赖禁止完成；循环依赖诊断。'),
+      C('ORC-03','编排与 Agent','Dynamic Workflow Graph','CORE_REQUIRED','Claude + Runtime','SUPPORTED','一期 Claude/Codex','真正执行 DAG、branch、parallel、pipeline、phase，而非只写 workflows.json。','节点 trace、依赖、失败传播和结果聚合测试。'),
+      C('ORC-04','编排与 Agent','Workflow Async/Cache/Resume','CORE_REQUIRED','Claude + Runtime','SUPPORTED','一期 Claude/Codex','异步 run、节点 cache、scriptPath、resumeFromRunId 和确定性输入 hash。','kill/restart、缓存命中失效、节点级恢复。'),
+      C('ORC-05','编排与 Agent','Subagent / Child Thread','CORE_REQUIRED','Claude + Codex','SUPPORTED','一期 Claude/Codex','真实隔离上下文、工具和 lifecycle；返回结构化 result，不只是进程记录。','child resume/steer/interrupt、结果关联测试。'),
+      C('ORC-06','编排与 Agent','并行 Agent','CORE_REQUIRED','Claude + Codex','SUPPORTED','一期 Claude/Codex','并发上限、依赖、结果汇聚、冲突检测和 backpressure。','并行 determinism、部分失败、取消测试。'),
+      C('ORC-07','编排与 Agent','Agent Teams','HOST_REQUIRED','Claude + Runtime/Codex mapping','SUPPORTED','一期 Claude/Codex','lead、成员、共享任务、消息、ownership 和 lifecycle；不是只写 teams.json。','真实 team E2E、成员失败/离线/替换。'),
+      C('ORC-08','编排与 Agent','Agent 消息与 Handoff','CORE_REQUIRED','通用','SUPPORTED','一期 Claude/Codex','定向/广播消息、handoff payload、ack、去重和 transcript 关联。','乱序/重复/离线收件测试。'),
+      C('ORC-09','编排与 Agent','Worktree/Workspace 隔离','HOST_REQUIRED','Codex + Claude','SUPPORTED','一期 Claude/Codex','并行写任务可申请隔离 workspace，合并和冲突显式。','两个 agent 同文件冲突 fixture。'),
+      C('ORC-10','编排与 Agent','GoalSpec','CORE_REQUIRED','Codex goal + Claude stop contract','SUPPORTED','一期 Claude/Codex','厂商中立目标包含可验证完成条件、预算、deadline、blocker 和 stop policy。','跨 turn 目标持续；假完成被拒；超时/阻塞退出。'),
+      C('ORC-11','编排与 Agent','Structured Completion/Gate','CORE_REQUIRED','通用','SUPPORTED','一期核心','Gate 只消费 ExecutionOutcome、task 状态和 Evidence Ledger，不相信自然语言声明。','CLAIMED_SUCCESS + ERROR 探针必须 FAIL。'),
+      C('BG-01','后台与外部事件','Durable Daemon/Supervisor','CORE_REQUIRED','Standalone Runtime','SUPPORTED','一期核心','常驻进程管理 provider、MCP、workflow、monitor、channel 和 job 恢复。','daemon crash/restart；无丢失或重复终态。'),
+      C('BG-02','后台与外部事件','Background Monitor','HOST_REQUIRED','Claude Monitor + Runtime','SUPPORTED','一期 Claude/Codex','启动命令，将 stdout 每行变事件；支持 timeout、persistent、TaskStop 和 session lifecycle。','真实长命令、逐行事件、停止和恢复 E2E。'),
+      C('BG-03','后台与外部事件','Channels 核心','HOST_REQUIRED','Claude Channels + Runtime','VERIFIED','一期参考实现','外部 push 进入运行 session，包含 channel identity、source、cursor 和 routing。','至少一个 webhook/MCP channel 推送到活动会话。'),
+      C('BG-04','后台与外部事件','Channel 去重与 Offset','CORE_REQUIRED','通用','SUPPORTED','一期参考实现','事件 ID、dedup、ack、offset、重放、乱序和 backpressure 合同。','重复/乱序/断线重放测试。'),
+      C('BG-05','后台与外部事件','Channel 身份、配对与附件','HOST_REQUIRED','通用','VERIFIED','一期参考实现','sender/session pairing、授权状态和附件引用进入事件账本。','未配对拒绝；附件 round-trip；身份可追踪。'),
+      C('BG-06','后台与外部事件','Schedules/Automations','HOST_REQUIRED','Codex Automations + Runtime','VERIFIED','一期参考实现','一次/周期/heartbeat 触发器、时区、missed run、并发策略和 thread continuity。','至少一个 Codex automation 和 runtime schedule E2E。'),
+      C('BG-07','后台与外部事件','通知与结果回传','CORE_REQUIRED','所有 Host','SUPPORTED','一期反向调用','后台进度、问题、失败、完成和 artifact 回到原 host/thread/channel。','断线缓存、重连、去重和用户可见性测试。'),
+      C('TLS-01','工具与交互面','文件/搜索/编辑/补丁','CORE_REQUIRED','Runtime tools + Host tools','SUPPORTED','一期核心','统一 schema、结果类型、错误、引用、幂等提示和 artifact 记录。','host/runtime tool differential 与大文件测试。'),
+      C('TLS-02','工具与交互面','Shell/Process/REPL','CORE_REQUIRED','Runtime tools + Host tools','SUPPORTED','一期核心','cwd、env、stdin、stream、timeout、background、exit status 和 process lifecycle。','交互进程、超时、kill、编码和大输出测试。'),
+      C('TLS-03','工具与交互面','Web Search/Fetch','CORE_REQUIRED','Provider/Host/Runtime','SUPPORTED','一期核心','搜索和抓取结果统一引用、分页、错误与 capability 路由。','两后端 differential；引用和长结果测试。'),
+      C('TLS-04','工具与交互面','Browser Use','HOST_REQUIRED','Codex/Claude/Tool Provider','VERIFIED','一期参考实现','浏览器导航、快照、交互、下载、console/network 和 session state 映射。','至少一个后端真实 E2E 与恢复测试。'),
+      C('TLS-05','工具与交互面','Computer Use','HOST_REQUIRED','Codex/Claude/Tool Provider','VERIFIED','一期参考实现','定义屏幕、鼠标、键盘、窗口、观察/动作循环和 artifact 合同。','至少一个后端端到端完成 GUI 任务并留截图证据。'),
+      C('TLS-06','工具与交互面','图片/文件/音频输入','HOST_REQUIRED','多模态 Provider/Host','SUPPORTED','一期 OpenAI/Anthropic','统一 content ref、MIME、尺寸、生命周期和 provider 转换。','跨 provider 输入 golden 与大附件策略。'),
+      C('TLS-07','工具与交互面','Image Generation','ECOSYSTEM_OPTIONAL','OpenAI/Tool Provider','NATIVE_PASS_THROUGH','一期参考实现','作为可选 Tool Provider 接入，产物进入 Artifact Ledger。','一个真实生成 smoke；不支持 host 显式报告。'),
+      C('TLS-08','工具与交互面','LSP/Code Intelligence','HOST_REQUIRED','Claude Plugin/Codex tooling','VERIFIED','一期参考实现','符号、引用、诊断、定义和 workspace change 通过 tool capability 暴露。','至少一种语言真实 fixture；无 LSP 可降级搜索。'),
+      C('TLS-09','工具与交互面','Workspace Dependencies','HOST_REQUIRED','Codex App + Runtime','VERIFIED','一期参考实现','发现并声明 Node/Python/文档处理等工作区运行时，不硬编码机器路径。','clean machine、缺依赖和多版本诊断。'),
+      C('TLS-10','工具与交互面','Skill Scripts/Binaries','FORMAT_REQUIRED','Claude + Codex Plugins','SUPPORTED','一期 Claude/Codex','解析 executable、参数、cwd、env、stream 和 artifact；退出码进入 Outcome。','公开 plugin binary fixture 和错误传播测试。'),
+      C('TLS-11','工具与交互面','Custom Tool Provider','CORE_REQUIRED','未来工具','SUPPORTED','一期核心','第三方工具通过稳定 ToolProvider API 注册、健康检查和卸载。','测试 provider 热加载、故障和 schema change。'),
+      C('COR-01','执行正确性','ExecutionOutcome 状态机','CORE_REQUIRED','通用','SUPPORTED','一期核心','SUCCESS/FAILED/BLOCKED/CANCELLED/DEGRADED 终态和转换不变量。','状态机 exhaustive/property tests。'),
+      C('COR-02','执行正确性','必需工具 Fail-Closed','CORE_REQUIRED','通用','SUPPORTED','一期核心','必需 tool 的 ERROR/BLOCKED/CANCELLED 默认禁止最终 PASS。','现有 CLAIMED_SUCCESS 探针回归为 FAILED。'),
+      C('COR-03','执行正确性','Optional/Recovered 失败','CORE_REQUIRED','通用','SUPPORTED','一期核心','仅显式 optional 或有验证恢复路径的失败可继续，必须记录依据。','optional/recovery mutation tests。'),
+      C('COR-04','执行正确性','Timeout/Cancel/Compensation','CORE_REQUIRED','通用','SUPPORTED','一期核心','每层 timeout、取消传播和适用补偿进入状态机。','故障注入覆盖 provider/tool/hook/agent/workflow。'),
+      C('COR-05','执行正确性','幂等、重试与重复调用','CORE_REQUIRED','通用','SUPPORTED','一期核心','幂等键、attempt、side-effect class 和 retry policy 防止重复副作用。','重复事件/tool call/恢复重放测试。'),
+      C('COR-06','执行正确性','未知异常闭合','CORE_REQUIRED','通用','SUPPORTED','一期核心','未知异常进入 FAILED 并保留 cause，不留下 running 或半成功。','随机 exception 与进程 kill 测试。'),
+      C('COR-07','执行正确性','CLI/API/UI 状态一致','CORE_REQUIRED','产品表面','SUPPORTED','一期产品化','所有表面读取同一 Outcome 和 repository，不自行推断成功。','同 session 三表面 snapshot golden。'),
+      C('COR-08','执行正确性','确定性 Replay','CORE_REQUIRED','通用','SUPPORTED','一期核心','从事件和 artifact 重建可观察状态；外部副作用只模拟或幂等恢复。','replay state hash 与原状态一致。'),
+      C('STA-01','状态与并发','SQLite/WAL 事务状态','CORE_REQUIRED','Standalone Runtime','SUPPORTED','一期核心','替换共享 JSON read-modify-write；所有写入事务化。','40 writer 回归无损坏；integrity_check 通过。'),
+      C('STA-02','状态与并发','Schema Migration/Backup','CORE_REQUIRED','通用','SUPPORTED','一期产品化','版本化迁移、备份、前滚策略和明确 downgrade policy。','旧 fixture upgrade、失败回滚、备份恢复。'),
+      C('STA-03','状态与并发','Session Lease/Job Claim','CORE_REQUIRED','Daemon','SUPPORTED','一期核心','lease、owner、expiry、claim 和 fencing token 防双执行。','双 worker 竞争、过期接管、旧 owner 拒写。'),
+      C('STA-04','状态与并发','Heartbeat 与 Recovery','CORE_REQUIRED','Daemon','SUPPORTED','一期核心','worker 心跳、失联检测、可重试分类和 interrupted job 恢复。','kill -9 后自动恢复，无重复终态。'),
+      C('STA-05','状态与并发','单会话顺序与跨会话并发','CORE_REQUIRED','通用','VERIFIED','一期核心','同 session 事件/turn 有序，不同 session 可并发推进。','20 session 顺序 property test。'),
+      C('STA-06','状态与并发','Content-addressed Blob','CORE_REQUIRED','通用','VERIFIED','一期性能','大 transcript、tool result、附件和 artifact 使用 hash 引用。','去重、GC、缺 blob、引用完整性测试。'),
+      C('STA-07','状态与并发','20 会话 Soak','CORE_REQUIRED','发布门禁','VERIFIED','一期发布门禁','20 活跃会话并发读写、stream、tool、cancel、resume 至少 30 分钟。','无损坏、串话、丢事件、重复终态；记录 p95/内存。'),
+      C('STA-08','状态与并发','Backpressure 与 Quota','CORE_REQUIRED','通用','SUPPORTED','一期性能','队列界限、per-session/provider/tool 配额和 overload 策略。','慢消费者、事件风暴、资源耗尽测试。'),
+      C('STA-09','状态与并发','Retention/GC/Capacity','HOST_REQUIRED','产品化','SUPPORTED','一期产品化','session、event、blob 保留、归档、GC、容量告警和 dry-run。','31MB 历史样本迁移；活动引用不被删除。'),
+      C('PER-01','性能与上下文','性能基线与 SLO','CORE_REQUIRED','发布门禁','VERIFIED','一期性能','测启动、turn p50/p95、token、内存、吞吐、DB 和 artifact size，冻结 SLO。','固定 corpus 可重复 benchmark；release 比较。'),
+      C('PER-02','性能与上下文','常驻连接与进程复用','CORE_REQUIRED','Host/Provider/MCP','SUPPORTED','一期性能','移除 strict 每步启动 codex exec；复用连接和 worker。','除首轮无 CLI 冷启动；断线自动重连。'),
+      C('PER-03','性能与上下文','真实 Context Budget','CORE_REQUIRED','所有 Provider','SUPPORTED','一期性能','从模型目录和实际 usage 获取窗口，预算工具、系统、历史和输出。','不同模型边界测试；不会超窗后才裁剪。'),
+      C('PER-04','性能与上下文','Progressive Disclosure','CORE_REQUIRED','Skills/Tools/Resources','SUPPORTED','一期性能','先加载 catalog，按需加载 Skill 正文、references、schema 和 artifact。','上下文快照证明未选组件不入窗。'),
+      C('PER-05','性能与上下文','增量 Context Assembly','CORE_REQUIRED','会话','VERIFIED','一期性能','只追加新 turn、状态 delta 和需要的摘要，不全量重建。','10 轮重复输入 token 较基线下降至少 50%。'),
+      C('PER-06','性能与上下文','Compaction 与 Summary Replay','CORE_REQUIRED','会话','SUPPORTED','一期性能','本地/原生 compaction 可验证，摘要引用权威状态而非替代状态。','长任务 compact 前后行为 golden。'),
+      C('PER-07','性能与上下文','大结果引用/分页/检索','CORE_REQUIRED','Tool/MCP','SUPPORTED','一期性能','大输出落 blob，模型接收摘要、游标和按需展开工具。','MB 级结果不塞满上下文；检索正确。'),
+      C('PER-08','性能与上下文','可插拔 Result Compressor','ECOSYSTEM_OPTIONAL','RTK 类工具','VERIFIED','一期性能','基准证明省 token 且语义 golden 不回退才启用，可逐工具关闭。','A/B token、正确性、失败 fallback 数据。'),
+      C('PER-09','性能与上下文','缓存与去重','CORE_REQUIRED','Discovery/IR/Tool/Workflow','SUPPORTED','一期性能','按内容 hash 缓存解析、schema、只读结果和 workflow node。','输入变化精确失效；并发 stampede 防护。'),
+      C('PRD-01','测试与产品化','Adapter Conformance Kit','CORE_REQUIRED','Format/Provider/Host/Tool','SUPPORTED','一期产品化','每类 adapter 有统一必测合同、fake server/host 和 capability fixture。','新增测试 adapter 不改 core tests。'),
+      C('PRD-02','测试与产品化','版本化 Differential Fixtures','CORE_REQUIRED','Claude + Codex','VERIFIED','一期 Claude/Codex','冻结 CLI/schema/公开样本版本，记录预期差异与升级流程。','fixture 版本缺失使 gate 失败。'),
+      C('PRD-03','测试与产品化','Clean Checkout 可移植性','CORE_REQUIRED','通用','SUPPORTED','一期发布门禁','测试不依赖特定 Skill repo、绝对路径、用户缓存或预装配置。','正式 root 与独立 root 结果一致。'),
+      C('PRD-04','测试与产品化','macOS/Linux/Windows','CORE_REQUIRED','三平台','PARTIAL','一期发布门禁','抽象 path、shell、process、lock、signal 和 install 行为。','三平台 CI 核心 suite 全绿。'),
+      C('PRD-05','测试与产品化','测试分层与零静默 Skip','CORE_REQUIRED','CI/Release','SUPPORTED','一期发布门禁','区分 hermetic、recorded、live provider、live host、soak；必测缺环境即 gate 不通过。','证据列出 pass/fail/skip；必测 skip=0。'),
+      C('PRD-06','测试与产品化','稳定 CLI/API/Daemon/UI','CORE_REQUIRED','产品表面','VERIFIED','一期产品化','单一受支持 CLI、版本化 public API、daemon 和 UI 共享 service/repository。','package smoke 与 API compatibility tests。'),
+      C('PRD-07','测试与产品化','Compatibility Doctor','CORE_REQUIRED','产品表面','SUPPORTED','一期产品化','报告格式字段、provider、host、tool、MCP 健康、降级、冲突和修复建议。','golden 覆盖缺依赖/版本错/握手失败/混合冲突。'),
+      C('PRD-08','测试与产品化','Observability/Trace/Cost','CORE_REQUIRED','产品表面','SUPPORTED','一期产品化','按 session/turn/workflow/agent/tool/provider 关联日志、trace、usage、latency 和 cost。','跨层 trace ID 完整；敏感未知字段不影响结构。'),
+      C('PRD-09','测试与产品化','Package/Install/Upgrade/Rollback','CORE_REQUIRED','产品发布','VERIFIED','一期产品化','可安装产物、依赖锁、配置迁移、升级预检和回滚。','clean machine install 与 N-1 upgrade/rollback rehearsal。'),
+      C('PRD-10','测试与产品化','版本/弃用/发布说明','CORE_REQUIRED','产品发布','SUPPORTED','一期产品化','SemVer/schema 策略、deprecation window、capability matrix 和 release evidence。','release dry-run；破坏变更被 compatibility gate 阻止。'),
+      C('PRD-11','测试与产品化','开发规则长期约束','CORE_REQUIRED','OpenSpec/Repo rules','SUPPORTED','一期持续','每个 change 引用 P*-* 和能力 ID，执行 PDAC/TDD，证据后才能打勾。','模板/lint 检查缺 ID、缺 evidence 和提前勾选。'),
+      C('PRD-12','测试与产品化','运维手册与故障演练','CORE_REQUIRED','产品运维','SUPPORTED','一期产品化','备份、恢复、容量、provider/MCP 故障、daemon 重启和升级回滚 runbook。','按 runbook 完成演练并记录 RTO/RPO。'),
+      C('SEC-01','延期安全债务','可信内容边界声明','CORE_REQUIRED','发布文档','PARTIAL','一期声明','明确只支持可信 Skill、受控网络和凭据环境，UI 不对不可信网络开放。','README/UI/release 文案一致。'),
+      C('SEC-02','延期安全债务','统一权限隔离','DEFERRED_SECURITY','未来安全阶段','PARTIAL','安全后续','所有原生和 runtime 副作用经过统一策略与系统级隔离。','不阻断当前阶段，但必须保留债务和风险声明。'),
+      C('SEC-03','延期安全债务','供应链与加载期执行','DEFERRED_SECURITY','未来安全阶段','MISSING','安全后续','Skill、hook、MCP helper、动态上下文加载与执行建立明确信任链。','不阻断当前阶段，不得宣称不可信 Skill 安全。'),
+      C('SEC-04','延期安全债务','Web 控制面与网络边界','DEFERRED_SECURITY','未来安全阶段','MISSING','安全后续','认证、Origin/CSRF、协议/SSRF、凭据和 secret redaction 完整治理。','不阻断当前阶段；开放部署前为硬门禁。')
+      // CAPABILITY_DATA_END
+    ];
+
+    const labels = {
+      CORE_REQUIRED:'核心必需', FORMAT_REQUIRED:'格式必需', HOST_REQUIRED:'宿主必需', PROVIDER_REQUIRED:'Provider 必需', ECOSYSTEM_OPTIONAL:'生态可选', DEFERRED_SECURITY:'安全延期',
+      PARTIAL:'部分', MISSING:'缺失', EMULATED:'近似实现', NATIVE_PASS_THROUGH:'原生透传'
+    };
+    const tagClass = value => {
+      if (value === 'MISSING') return 'missing'; if (value === 'PARTIAL') return 'partial'; if (value === 'EMULATED') return 'partial'; if (value === 'NATIVE_PASS_THROUGH') return 'pass';
+      if (value === 'ECOSYSTEM_OPTIONAL') return 'optional'; if (value === 'DEFERRED_SECURITY') return 'deferred';
+      if (value.includes('REQUIRED')) return 'required'; if (value.startsWith('二期')) return 'p2'; if (value.startsWith('三期') || value.startsWith('安全')) return 'p3'; return 'p1';
+    };
+    const tag = value => `<span class="tag ${tagClass(value)}">${labels[value] || value}</span>`;
+    const uniq = key => [...new Set(capabilities.map(x => x[key]))].sort((a,b) => a.localeCompare(b,'zh-CN'));
+    const fillSelect = (id,key) => { const el=document.getElementById(id); uniq(key).forEach(v => el.insertAdjacentHTML('beforeend',`<option value="${v}">${v}</option>`)); };
+    fillSelect('domain','domain'); fillSelect('phase','phase'); fillSelect('status','status');
+
+    const renderStats = () => {
+      const p1=capabilities.filter(x=>x.phase.startsWith('一期')).length, p2=capabilities.filter(x=>x.phase.startsWith('二期')).length, p3=capabilities.filter(x=>x.phase.startsWith('三期')).length, security=capabilities.filter(x=>x.phase.startsWith('安全')).length;
+      const missing=capabilities.filter(x=>x.status==='MISSING').length;
+      document.getElementById('stats').innerHTML=[['能力项',capabilities.length],['一期项',p1],['二期项',p2],['三期项',p3],['安全后续',security],['当前缺失',missing]].map(([s,n])=>`<div class="stat"><b>${n}</b><span>${s}</span></div>`).join('');
+    };
+    const render = () => {
+      const q=document.getElementById('search').value.trim().toLowerCase(), domain=document.getElementById('domain').value, phase=document.getElementById('phase').value, status=document.getElementById('status').value;
+      const rows=capabilities.filter(x=>(!domain||x.domain===domain)&&(!phase||x.phase===phase)&&(!status||x.status===status)&&(!q||Object.values(x).join(' ').toLowerCase().includes(q)));
+      document.getElementById('capRows').innerHTML=rows.map(x=>`<tr><td class="cap-id">${x.id}</td><td><div class="cap-name">${x.name}</div><small>${x.domain}</small></td><td>${tag(x.need)}</td><td class="platform">${x.platform}</td><td>${tag(x.status)}</td><td>${tag(x.phase)}</td><td class="contract">${x.contract}</td><td class="accept">${x.accept}</td></tr>`).join('');
+      document.getElementById('empty').hidden=rows.length!==0;
+    };
+    ['search','domain','phase','status'].forEach(id=>document.getElementById(id).addEventListener(id==='search'?'input':'change',render));
+    renderStats(); render();
+  </script>
+</body>
+</html>

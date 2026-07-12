@@ -1,106 +1,85 @@
-# Codex Skill Runtime Core
+# Universal Agent Runtime Core：当前实现
 
-这是一个通用的 Claude Code skill 兼容运行时。它把 Claude Code 风格的 skill、slash command、agent、plugin、hook、MCP、Task、AskUserQuestion 和 session 记忆机制接到 Codex CLI 上。
+本目录保存 Universal Agent Runtime 的现有 Python 实现。它来自旧 Codex Skill Runtime 原型，
+当前主要承担 Claude Code 风格组件加载、Codex CLI 子进程编排、runtime tools、session 状态和
+兼容性回归。
 
-它不是 CCGS 专用工具。CCGS、2D 美术管线、音频管线、Godot Tool Bridge 都只是可加载的 skill/plugin 仓库。
+产品目标与完成状态只以以下文档为准：
 
-## 核心概念
+- `../docs/UNIVERSAL_AGENT_RUNTIME_TARGET_CN.md`
+- `../openspec/project.md`
 
-- `target_workspace`：Codex 真正工作的目录。读写文件、执行 bash、保存项目记忆，都以它为工作区。
-- `skill_repos`：被加载的 skill/plugin 仓库目录。可以同时加载多个，例如 `ccgs`、`art`、`audio`、`godot`。
-- `runtime_state_root`：runtime 自己的状态目录，保存 session、memory、job、MCP token、bridge、voice、IDE 等运行状态。
-- `Capability Registry`：通用能力注册表。外部服务通过 env、`.codex-skill-runtime/capabilities.json` 或 plugin manifest 暴露给模型，不写死在 core。
-- `Job Registry`：Web UI 启动的任务会持久记录到 `jobs/jobs.json`，用于异常关闭后的追溯。
-
-## 运行示例
-
-从工程根目录运行：
-
-```powershell
-python -B codex_skill_runtime_tool\codex-skill-runtime-core\core_cli.py --runtime-env codex_skill_runtime_tool\config\skill-runtime.env inspect
-```
-
-启动一个 skill：
-
-```powershell
-python -B codex_skill_runtime_tool\codex-skill-runtime-core\core_cli.py --runtime-env codex_skill_runtime_tool\config\skill-runtime.env run /ccgs:start "从零开始制作一个小游戏"
-```
-
-指定目标工作区：
-
-```powershell
-python -B codex_skill_runtime_tool\codex-skill-runtime-core\core_cli.py --runtime-env codex_skill_runtime_tool\config\skill-runtime.env --target-workspace game_projects\my_game run /ccgs:start "从零开始制作一个小游戏"
-```
-
-只生成 prompt，不调用 Codex：
-
-```powershell
-python -B codex_skill_runtime_tool\codex-skill-runtime-core\core_cli.py --runtime-env codex_skill_runtime_tool\config\skill-runtime.env --dry-run run /ccgs:start "测试"
-```
-
-## 已实现的通用机制
-
-- 多 skill 仓库同时加载，支持命名空间，例如 `ccgs:start`、`art:2d-art-pipeline`、`audio:game-audio-pipeline`。
-- `target_workspace` 与 `skill_repos` 分离，避免 runtime 被某一个 skill 仓库绑定。
-- Claude Code plugin manifest 加载，支持 commands、skills、agents、hooks、mcpServers、capabilities。
-- 本地插件启停状态持久化，不实现 marketplace 安装生命周期。
-- SkillTool 风格短列表预算机制：模型先看到短 skill 列表，需要时再通过 `skill` action 加载完整内容。
-- nested skill invocation：skill 内可以继续通过 `skill` action 调用其他 skill。
-- agent frontmatter 的 `skills`、`memory`、`mcpServers`、`model`、`effort`、`hooks` 等字段会影响运行。
-- `paths` frontmatter 会按 session 中触达过的文件路径过滤 model-invocable skill。
-- `allowed-tools` 会作为前置批准集合；未批准工具在非 `assume_yes` 模式会暂停。
-- PreToolUse、PostToolUse、PostToolUseFailure、SessionStart、SessionEnd、SubagentStart、SubagentStop、Stop 等 hook 事件。
-- `Task`/`Agent` 子代理、并行 Task、SendMessage、TaskStop。
-- AskUserQuestion 提问暂停生命周期：问题、选项、回答、resume hint 都会落盘。
-- session memory、project memory、agent memory、asset manifest、invoked skill preservation。
-- transcript resume 近似：通过 transcript、summary、pending question、memory 重建继续上下文。
-- microcompact 和大工具结果落盘，避免长结果反复塞回模型上下文。
-- stdio、HTTP、SSE、WebSocket MCP；远程 MCP OAuth/token/header 命令可插拔。
-- Bridge、Voice、IDE 的通用本地状态接口。
-- Web UI 可观察和控制通用 session/job/plugin/capability。
-
-## 自测
-
-完整自测：
-
-```powershell
-python -B codex_skill_runtime_tool\codex-skill-runtime-core\core_cli.py --runtime-env codex_skill_runtime_tool\config\skill-runtime.env selftest
-```
-
-本次基线结果：
+## 当前架构
 
 ```text
-SELFTEST_SUMMARY total=35 failed=0
+Claude-style files
+       |
+SkillRepositoryLoader
+       |
+SkillRuntime / StrictActionLoop
+       |
+ToolExecutor + CodexCLI subprocess
+       |
+JSON/JSONL session state
 ```
 
-其中 `generic-platform-contract` 专门验证：
+这是待演进的历史架构，不是最终的厂商中立架构。
 
-- 目标工作区和 skill 仓库分离。
-- 多 skill repo 发现。
-- `paths` 条件可见性。
-- capability registry。
-- 本地 plugin enable/disable。
-- `allowed-tools` 暂停。
-- nested skill action。
-- invoked skill 落盘。
-- persistent job lifecycle。
+## 当前能力状态
 
-## 客观边界
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| Claude Skill/command/agent 发现 | PARTIAL | 常见布局和部分 frontmatter 可用，未建立完整版本化合同 |
+| Claude plugin/hook | PARTIAL | 覆盖部分 manifest、事件和 handler，不是完整生命周期 |
+| MCP | PARTIAL | tools、部分 resources、OAuth/elicitation 可用，缺完整协议与健康管理 |
+| Codex 原生格式 | NATIVE_PASS_THROUGH | 子进程可能加载部分 Codex 配置，runtime 尚未统一管理 |
+| 连续会话 | EMULATED | 通过 transcript 和 memory 重建，尚未使用持久原生 thread |
+| Model Provider | MISSING | 当前只有 Codex CLI 包装，不是模型无关 provider API |
+| 并发状态 | MISSING | 共享 JSON 状态尚未满足 20 会话可靠性目标 |
+| 执行正确性 | PARTIAL | 尚未完成 fail-open 修复和统一 outcome 状态机 |
 
-当前 runtime 追求“公开 skill 执行效果层面兼容”，不复制 Claude Code 私有实现。
+## 当前命令
 
-仍不做的部分：
+从仓库根目录执行：
 
-- Claude Code 私有 UI。
-- marketplace 完整安装生命周期。
-- 私有隐藏 system prompt 原文照搬。
+```bash
+python3 -B codex_skill_runtime_tool/codex-skill-runtime-core/core_cli.py \
+  --runtime-env codex_skill_runtime_tool/config/skill-runtime.env inspect
+```
 
-已经有 clean-room 近似或可插拔替代的部分：
+运行一个已发现的 Skill：
 
-- system prompt 行为规则。
-- transcript resume。
-- memory / context compression。
-- remote MCP token/OAuth 命令层。
-- bridge / voice / IDE 本地状态。
+```bash
+python3 -B codex_skill_runtime_tool/codex-skill-runtime-core/core_cli.py \
+  --runtime-env codex_skill_runtime_tool/config/skill-runtime.env \
+  run /<namespace>:<skill> "<arguments>"
+```
 
-因此更准确的表述是：它已经是一个通用 Codex Skill Runtime，可以加载和运行多种 Claude Code skill/plugin 仓库；但不是 Claude Code 客户端源码级复刻。
+运行现有回归测试：
+
+```bash
+python3 -B codex_skill_runtime_tool/codex-skill-runtime-core/core_cli.py \
+  --runtime-env codex_skill_runtime_tool/config/skill-runtime.env selftest
+```
+
+回归测试通过只证明已覆盖合同没有回退。存在必测 `SKIP`、缺少 live integration 或未满足目标
+账本门槛时，不得据此宣称相应路线图目标完成。
+
+## 状态目录
+
+现有实现使用：
+
+```text
+codex_skill_runtime_tool/.skill-runtime/
+```
+
+其中包括隔离的 Codex home、session、job、memory、plugin 和 UI process 状态。该布局会在
+`P1-08` 中迁移到事务状态存储；新代码不得增加新的共享 JSON read-modify-write 状态源。
+
+## 历史资料
+
+旧的兼容审计、参考工程对照和验证报告已移入：
+
+`../docs/history/pre-universal-runtime/`
+
+这些资料不再定义当前支持状态。

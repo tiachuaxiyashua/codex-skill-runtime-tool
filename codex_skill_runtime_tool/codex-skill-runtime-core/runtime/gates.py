@@ -2,6 +2,10 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import Optional
+
+from .outcomes.model import ExecutionOutcome
+from .outcomes.surfaces import gate_status_for_outcome
 
 
 @dataclass(frozen=True)
@@ -9,6 +13,11 @@ class GateResult:
     name: str
     status: str
     reason: str
+    outcome: Optional[ExecutionOutcome] = None
+
+
+def gate_from_outcome(name: str, outcome: ExecutionOutcome) -> GateResult:
+    return GateResult(name, gate_status_for_outcome(outcome), outcome.message, outcome)
 
 
 def evaluate_qa_report(text: str) -> GateResult:

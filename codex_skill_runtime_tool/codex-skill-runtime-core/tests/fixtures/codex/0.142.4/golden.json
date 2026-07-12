@@ -1,0 +1,1 @@
+{"component_kinds":["workflow"],"component_names":["config","hybrid","instructions-root","requirements"],"experimental_inventory":["v2/ProcessSpawnParams","v2/ProcessSpawnResponse","v2/ProcessTerminateParams","v2/ProcessTerminateResponse"],"unknown_fields":["fixture_future"]}

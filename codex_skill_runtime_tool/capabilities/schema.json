@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://universal-agent-runtime.local/capability-catalog.schema.json",
+  "title": "Universal Agent Runtime capability catalog",
+  "type": "object",
+  "required": ["schema_version", "version_profiles", "capabilities"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "generated_from": {"type": "string"},
+    "version_profiles": {"type": "array", "items": {"type": "object"}},
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id", "domain", "name", "kind", "vendor", "surface", "spec_version",
+          "stability", "source", "requirement", "phase", "milestone", "targets",
+          "dependencies", "status", "execution_modes", "contract", "acceptance",
+          "tests", "evidence", "last_verified"
+        ]
+      }
+    }
+  }
+}

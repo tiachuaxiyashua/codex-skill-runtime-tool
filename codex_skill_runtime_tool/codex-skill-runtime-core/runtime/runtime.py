@@ -10,14 +10,15 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from .action_loop import StrictActionLoop
+from .action_loop import ActionLoopResult, StrictActionLoop
+from .api_transcript import load_api_messages
 from .bridge import bridge_context
 from .capabilities import capability_context, discover_capabilities
 from .compat import agent_memory_scope, agent_skill_references, invocation_profile
 from .compact_state import compact_state_context, record_compact_state
 from .codex_cli import CodexCLI, CodexRunResult
 from .frontmatter import MarkdownDocument
-from .gates import GateResult, evaluate_qa_report
+from .gates import GateResult, evaluate_qa_report, gate_from_outcome
 from .hooks import HookDispatcher, hook_block_reason
 from .ide import ide_context
 from .jsonutil import parse_json_response
@@ -25,6 +26,8 @@ from .loaders import SkillRepositoryLoader
 from .memdir import MemoryHeader, run_memory_consolidation_job, run_memory_extraction_job, relevant_memory_context
 from .mcp import mcp_instructions_context, servers_from_agent_mcp_specs
 from .memory import agent_memory_context, project_memory_context, record_session_summary, runtime_memory_context
+from .outcomes.model import OutcomeStatus
+from .outcomes.surfaces import exit_code_for_outcome, node_status_for_outcome, serialize_outcome
 from .plan_state import plan_mode_context
 from .prompts import agent_task_prompt, qa_prompt, skill_prompt
 from .qa import resolve_qa_agent
@@ -40,7 +43,7 @@ from .system_prompt import (
 )
 from .tasks import parse_task_requests
 from .token_budget import ContextSection, apply_context_budget, budget_context_for_prompt, context_window_tokens
-from .tool_executor import ToolExecutor
+from .tool_executor import ToolExecutionError, ToolExecutor
 from .transcript import find_session_dir, replay_context
 from .voice import voice_context
 from .workers import WorkerRegistry
@@ -53,6 +56,42 @@ class RuntimeResult:
     tasks: list[CodexRunResult]
     gates: list[GateResult]
     exit_code: int
+
+
+def _serialize_loop_result(result: ActionLoopResult) -> dict:
+    return {
+        "status": result.status,
+        "final": result.final,
+        "outcome": serialize_outcome(result.outcome),
+        "tool_results": [
+            {"tool": item.tool, "status": item.status, "summary": item.summary, "data": item.data}
+            for item in result.tool_results
+        ],
+    }
+
+
+def _gate_for_loop(name: str, result: ActionLoopResult, *, dry_run_reason: str) -> GateResult:
+    if result.dry_run:
+        return GateResult(name, "DRY-RUN", dry_run_reason, result.outcome)
+    return gate_from_outcome(name, result.outcome)
+
+
+def _loop_node_status(result: ActionLoopResult) -> str:
+    return "done" if result.dry_run else node_status_for_outcome(result.outcome)
+
+
+def _loop_exit_code(result: ActionLoopResult) -> int:
+    return 0 if result.dry_run else exit_code_for_outcome(result.outcome)
+
+
+def _loop_may_continue(result: ActionLoopResult) -> bool:
+    return result.dry_run or result.outcome.status in {OutcomeStatus.SUCCESS, OutcomeStatus.DEGRADED}
+
+
+def _finish_terminal(session: RuntimeSession, node_id: str, exit_code: int) -> None:
+    status = "done" if exit_code == 0 else "failed"
+    session.finish_node(node_id, status=status)
+    session.set_status(status)
 
 
 
@@ -194,15 +233,27 @@ class CodexSkillRuntime:
         system_prompt: str | None = None,
         append_system_prompt: str | None = None,
         strict_schema: bool = True,
+        tool_executor_wrapper=None,
+        composition=None,
     ) -> None:
         self.project_root = project_root.resolve()
+        self._bridge_session_lock = threading.RLock()
+        self._bridge_sessions: dict[str, str] = {}
+        self._cancelled_bridge_sessions: set[str] = set()
         self.codex = codex
         self.dry_run = dry_run
         self.assume_yes = assume_yes
         self.qa_mode = qa_mode
-        self.additional_dirs = additional_dirs or []
+        plugin_packages = getattr(composition, "plugin_packages", None)
+        materialized_plugins = list(plugin_packages.enabled_packages()) if plugin_packages else []
+        self.additional_dirs = list(dict.fromkeys([
+            *(path.resolve() for path in (additional_dirs or [])),
+            *(path.resolve() for path in materialized_plugins),
+        ]))
         self.output_style = output_style
         self.strict_schema = strict_schema
+        self.tool_executor_wrapper = tool_executor_wrapper
+        self.composition = composition
         self.custom_system_prompt = resolve_system_prompt_value(system_prompt, project_root=self.project_root)
         self.append_system_prompt = resolve_append_system_prompt_value(append_system_prompt, project_root=self.project_root)
         self.loader = SkillRepositoryLoader(self.project_root, additional_dirs=self.additional_dirs)
@@ -211,6 +262,9 @@ class CodexSkillRuntime:
             self.loader.settings_candidates(),
             self.project_root,
             prompt_runner=self._run_prompt_hook,
+            agent_runner=self._run_agent_hook,
+            async_service=getattr(composition, "async_hooks", None),
+            async_launcher=getattr(composition, "async_hook_launcher", None),
         )
 
     def _record_waiting_question(
@@ -320,6 +374,7 @@ class CodexSkillRuntime:
 
     def run_chat_loop(self, message: str, max_steps: int = 8, *, resume_from: str | None = None) -> RuntimeResult:
         session = self._new_session("chat")
+        native_resume = bool(resume_from and self._attach_prior_conversation(session, resume_from))
         created_at = datetime.now().isoformat(timespec="seconds")
         session.set_metadata(
             user_prompt=message,
@@ -400,7 +455,7 @@ class CodexSkillRuntime:
             assume_yes=self.assume_yes,
             explicit_output_style=self.output_style,
         )
-        executor = ToolExecutor(
+        executor = self._wrap_tool_executor(ToolExecutor(
             project_root=self.project_root,
             hooks=self.hooks,
             session=session,
@@ -413,7 +468,7 @@ class CodexSkillRuntime:
             agent_mcp_servers=self._agent_mcp_servers(chat_agent),
             agent_name="main-session",
             agent_memory_scope=agent_memory_scope(chat_agent),
-        )
+        ))
         loop = StrictActionLoop(
             codex=self.codex,
             session=session,
@@ -438,33 +493,25 @@ class CodexSkillRuntime:
             skill=chat_skill,
             agent=chat_agent,
             context_bundle=self._context_bundle(session=session, hook_results=session_hooks)
-            + _resume_context_block(self.project_root, resume_from),
+            + _resume_context_block(self.project_root, resume_from, native_resume=native_resume),
             skill_support="No static chat support files. Use `skill` to load matching skills.",
             runtime_profile=self._runtime_profile(profile, skill=chat_skill, agent=chat_agent),
             assume_yes=self.assume_yes,
             qa_mode=self.qa_mode,
             dry_run=self.dry_run,
         )
-        session.finish_node(agent_node, status="done" if loop_result.status in {"FINAL", "DRY-RUN"} else "blocked")
-        session.write_json(
-            "strict-result.json",
-            {
-                "status": loop_result.status,
-                "final": loop_result.final,
-                "tool_results": [
-                    {"tool": result.tool, "status": result.status, "summary": result.summary, "data": result.data}
-                    for result in loop_result.tool_results
-                ],
-            },
-        )
+        if not loop_result.dry_run:
+            session.commit_outcome(loop_result.outcome)
+        session.finish_node(agent_node, status=_loop_node_status(loop_result))
+        session.write_json("strict-result.json", _serialize_loop_result(loop_result))
 
-        gates: list[GateResult] = []
-        if loop_result.status == "BLOCKED":
-            gates.append(GateResult("CHAT-LOOP", "BLOCKED", loop_result.final))
-        elif loop_result.status == "DRY-RUN":
-            gates.append(GateResult("CHAT-LOOP", "DRY-RUN", "Conversational action prompt was prepared but not executed."))
-        else:
-            gates.append(GateResult("CHAT-LOOP", "PASS", "Conversational action loop reached final status."))
+        gates: list[GateResult] = [
+            _gate_for_loop(
+                "CHAT-LOOP",
+                loop_result,
+                dry_run_reason="Conversational action prompt was prepared but not executed.",
+            )
+        ]
         session.start_node(
             "gate",
             "CHAT-LOOP",
@@ -491,29 +538,28 @@ class CodexSkillRuntime:
         session.event("session.stop", "Finished conversational chat loop")
 
         primary = loop_result.codex_runs[-1] if loop_result.codex_runs else None
-        exit_code = primary.returncode if primary is not None else 0
-        if loop_result.status == "BLOCKED":
-            exit_code = max(exit_code, 2)
+        exit_code = max(primary.returncode if primary is not None else 0, _loop_exit_code(loop_result))
         for task in tasks:
             exit_code = max(exit_code, task.returncode)
         for gate in gates:
             if gate.status in {"FAIL", "BLOCKED"}:
                 exit_code = max(exit_code, 2)
+        waiting = _pending_question_exists(session)
+        if waiting:
+            session.finish_node(chat_node, status="blocked")
+            session.set_status("waiting_user")
+            exit_code = 0
+        else:
+            _finish_terminal(session, chat_node, exit_code)
         self._record_memory(
             session,
             command="chat",
             arguments=message,
-            status="PASS" if exit_code == 0 else ("WAITING_USER" if _pending_question_exists(session) else "FAIL"),
+            status="WAITING_USER" if waiting else ("PASS" if exit_code == 0 else "FAIL"),
             notes=loop_result.final[:4000],
             gates=gates,
         )
-        session.finish_node(chat_node, status="done" if exit_code == 0 else ("blocked" if _pending_question_exists(session) else "failed"))
-        if _pending_question_exists(session):
-            session.set_status("waiting_user")
-            exit_code = 0
-        else:
-            session.set_status("done" if exit_code == 0 else "failed")
-        summary_status = "WAITING_USER" if _pending_question_exists(session) else ("PASS" if exit_code == 0 else "FAIL")
+        summary_status = "WAITING_USER" if waiting else ("PASS" if exit_code == 0 else "FAIL")
         session.write_json(
             "summary.json",
             {
@@ -562,9 +608,60 @@ class CodexSkillRuntime:
         stderr = result.stderr_path.read_text(encoding="utf-8", errors="replace") if result.stderr_path.exists() else ""
         return subprocess.CompletedProcess(["codex-prompt-hook"], result.returncode, result.last_message, stderr)
 
-    def run_skill(self, command: str, arguments: str) -> RuntimeResult:
+    def _run_agent_hook(
+        self,
+        agent_name: str,
+        prompt: str,
+        payload: dict[str, object],
+        session: RuntimeSession | None,
+        plugin_root: Path | None,
+        timeout: int,
+    ) -> subprocess.CompletedProcess[str]:
+        del plugin_root
+        if session is None:
+            return subprocess.CompletedProcess(
+                ["codex-agent-hook"], 1, "", "agent hook requires an active runtime session",
+            )
+        event = str(payload.get("hook_event_name") or "event")
+        hook_session = self._new_session(f"hook-agent-{event}")
+        hook_session.set_metadata(
+            parent_session_id=session.id,
+            parent_event=event,
+            invocation="agent-hook",
+        )
+        hook_session.set_status("running")
+        try:
+            result = self._run_agent_task(
+                session=hook_session,
+                parent_command=f"hook-{event}",
+                agent_name=agent_name,
+                purpose=f"Evaluate the {event} hook and return one JSON decision object.",
+                inputs=(
+                    f"Hook prompt:\n{prompt}\n\n"
+                    "Hook input JSON:\n"
+                    f"{json.dumps(payload, ensure_ascii=False, indent=2)}"
+                ),
+                parent_result="Agent Hook verifier invocation",
+                index=0,
+                hooks=self.hooks,
+                strict_tools=False,
+                timeout_seconds=timeout,
+                hook_recursion_guard=True,
+            )
+        except Exception:
+            hook_session.set_status("failed")
+            raise
+        hook_session.set_status("done" if result.returncode == 0 else "failed")
+        stderr = result.stderr_path.read_text(encoding="utf-8", errors="replace") if result.stderr_path.exists() else ""
+        return subprocess.CompletedProcess(
+            ["codex-agent-hook", agent_name], result.returncode, result.last_message, stderr,
+        )
+
+    def run_skill(self, command: str, arguments: str, *, bridge_session_id: str = "") -> RuntimeResult:
         clean_command = command[1:] if command.startswith("/") else command
         session = self._new_session(clean_command)
+        if bridge_session_id:
+            self._bind_bridge_session(bridge_session_id, session.id)
         skill = self.loader.load_skill(clean_command)
         agent_name, agent = self._load_routed_agent(clean_command, skill)
         hooks = self._hooks_for(skill, agent)
@@ -701,6 +798,7 @@ class CodexSkillRuntime:
         for gate in gates:
             if gate.status in {"FAIL", "BLOCKED"}:
                 exit_code = max(exit_code, 2)
+        _finish_terminal(session, skill_node, exit_code)
         self._record_memory(
             session,
             command=clean_command,
@@ -709,13 +807,36 @@ class CodexSkillRuntime:
             notes=(primary.last_message[:4000] if primary else ""),
             gates=gates,
         )
-        session.finish_node(skill_node, status="done" if exit_code == 0 else "failed")
-        session.set_status("done" if exit_code == 0 else "failed")
         return RuntimeResult(session=session, primary=primary, tasks=tasks, gates=gates, exit_code=exit_code)
 
-    def run_strict_skill(self, command: str, arguments: str, max_steps: int = 8) -> RuntimeResult:
+    def run_skill_bridge(self, command: str, arguments: str, bridge_session_id: str) -> RuntimeResult:
+        return self.run_strict_skill(command, arguments, bridge_session_id=bridge_session_id)
+
+    def cancel_session(self, bridge_or_session_id: str) -> bool:
+        with self._bridge_session_lock:
+            session_id = self._bridge_sessions.get(bridge_or_session_id)
+        if session_id is not None:
+            return self.codex.cancel_session(session_id)
+        if self.codex.cancel_session(bridge_or_session_id):
+            return True
+        with self._bridge_session_lock:
+            self._cancelled_bridge_sessions.add(bridge_or_session_id)
+        return True
+
+    def _bind_bridge_session(self, bridge_session_id: str, session_id: str) -> None:
+        with self._bridge_session_lock:
+            self._bridge_sessions[bridge_session_id] = session_id
+            cancelled = bridge_session_id in self._cancelled_bridge_sessions
+            self._cancelled_bridge_sessions.discard(bridge_session_id)
+        if cancelled:
+            self.codex.cancel_session(session_id)
+
+    def run_strict_skill(self, command: str, arguments: str, max_steps: int = 8,
+                         *, bridge_session_id: str = "") -> RuntimeResult:
         clean_command = command[1:] if command.startswith("/") else command
         session = self._new_session(f"strict-{clean_command}")
+        if bridge_session_id:
+            self._bind_bridge_session(bridge_session_id, session.id)
         skill = self.loader.load_skill(clean_command)
         agent_name, agent = self._load_routed_agent(clean_command, skill)
         hooks = self._hooks_for(skill, agent)
@@ -772,7 +893,7 @@ class CodexSkillRuntime:
 
         worker_registry = WorkerRegistry(task_runner, session_dir=session.dir)
 
-        executor = ToolExecutor(
+        executor = self._wrap_tool_executor(ToolExecutor(
             project_root=self.project_root,
             hooks=hooks,
             session=session,
@@ -786,7 +907,7 @@ class CodexSkillRuntime:
             agent_mcp_servers=self._agent_mcp_servers(agent),
             agent_name=agent_name,
             agent_memory_scope=agent_memory_scope(agent),
-        )
+        ))
         loop = StrictActionLoop(
             codex=self.codex,
             session=session,
@@ -816,26 +937,18 @@ class CodexSkillRuntime:
             qa_mode=self.qa_mode,
             dry_run=self.dry_run,
         )
-        session.finish_node(primary_node, status="done" if loop_result.status in {"FINAL", "DRY-RUN"} else "blocked")
-        session.write_json(
-            "strict-result.json",
-            {
-                "status": loop_result.status,
-                "final": loop_result.final,
-                "tool_results": [
-                    {"tool": result.tool, "status": result.status, "summary": result.summary, "data": result.data}
-                    for result in loop_result.tool_results
-                ],
-            },
-        )
+        if not loop_result.dry_run:
+            session.commit_outcome(loop_result.outcome)
+        session.finish_node(primary_node, status=_loop_node_status(loop_result))
+        session.write_json("strict-result.json", _serialize_loop_result(loop_result))
 
-        gates: list[GateResult] = []
-        if loop_result.status == "BLOCKED":
-            gates.append(GateResult("STRICT", "BLOCKED", loop_result.final))
-        elif loop_result.status == "DRY-RUN":
-            gates.append(GateResult("STRICT", "DRY-RUN", "Strict action prompt was prepared but not executed."))
-        else:
-            gates.append(GateResult("STRICT", "PASS", "Strict action loop reached final status."))
+        gates: list[GateResult] = [
+            _gate_for_loop(
+                "STRICT",
+                loop_result,
+                dry_run_reason="Strict action prompt was prepared but not executed.",
+            )
+        ]
         session.start_node(
             "gate",
             "STRICT",
@@ -844,7 +957,7 @@ class CodexSkillRuntime:
             metadata={"reason": gates[-1].reason},
         )
 
-        if loop_result.status not in {"BLOCKED", "DRY-RUN"} and self._should_run_required_qa(clean_command, arguments):
+        if _loop_may_continue(loop_result) and not loop_result.dry_run and self._should_run_required_qa(clean_command, arguments):
             qa_result = self._run_required_qa(
                 session=session,
                 target_path=self._infer_target_path(arguments, loop_result.final),
@@ -880,12 +993,13 @@ class CodexSkillRuntime:
         session.event("session.stop", f"Finished strict /{clean_command}")
 
         primary = loop_result.codex_runs[-1] if loop_result.codex_runs else None
-        exit_code = primary.returncode if primary is not None else 0
+        exit_code = max(primary.returncode if primary is not None else 0, _loop_exit_code(loop_result))
         for task in tasks:
             exit_code = max(exit_code, task.returncode)
         for gate in gates:
             if gate.status in {"FAIL", "BLOCKED"}:
                 exit_code = max(exit_code, 2)
+        _finish_terminal(session, skill_node, exit_code)
         self._record_memory(
             session,
             command=f"strict-{clean_command}",
@@ -894,86 +1008,44 @@ class CodexSkillRuntime:
             notes=loop_result.final[:4000],
             gates=gates,
         )
-        session.finish_node(skill_node, status="done" if exit_code == 0 else "failed")
-        session.set_status("done" if exit_code == 0 else "failed")
         return RuntimeResult(session=session, primary=primary, tasks=tasks, gates=gates, exit_code=exit_code)
 
     def run_agent(self, agent_name: str, prompt_text: str) -> RuntimeResult:
         session = self._new_session(f"agent-{agent_name}")
         agent = self.loader.load_agent(agent_name)
         hooks = self._hooks_for(agent=agent)
-        profile = invocation_profile(
-            agent=agent,
-            project_root=self.project_root,
-            assume_yes=self.assume_yes,
-            explicit_output_style=self.output_style,
-        )
         session.event("session.start", f"Starting agent {agent_name}", arguments=prompt_text)
         session.set_status("running")
         agent_node = session.start_node(
-            "agent",
-            agent_name,
+            "agent-invocation",
+            f"Direct {agent_name}",
             metadata={"purpose": "Direct agent invocation", "prompt": prompt_text[:1000]},
         )
-        context = self._context_bundle(session=session)
         hooks.fire(
             "UserPromptSubmit",
             payload={"user_prompt": prompt_text, "agent": agent_name},
             session=session,
             dry_run=self.dry_run,
         )
-        prompt = agent_task_prompt(
+        result = self._run_agent_task(
+            session=session,
             parent_command="agent",
-            task_agent=agent,
+            agent_name=agent_name,
             purpose="Direct agent invocation",
             inputs=prompt_text,
             parent_result="",
-            context_bundle=context,
-            project_root=self.project_root,
-            runtime_profile=self._runtime_profile(profile, agent=agent),
-            preloaded_skills=self._preloaded_skills(agent, arguments=prompt_text),
-            agent_memory=self._agent_memory_context(agent),
-        )
-        hooks.fire(
-            "SubagentStart",
-            payload={"agent_type": agent_name, "agent": agent_name, "purpose": "Direct agent invocation"},
-            session=session,
-            dry_run=self.dry_run,
-        )
-        result = self.codex.exec_prompt(
-            session=session,
-            label=f"agent-{agent_name}",
-            workdir=self.project_root,
-            prompt=prompt,
-            dry_run=self.dry_run,
-            model=profile.model,
-            reasoning_effort=profile.effort,
-        )
-        stop_results = hooks.fire(
-            "SubagentStop",
-            payload={"agent_type": agent_name, "agent": agent_name, "returncode": result.returncode},
-            session=session,
-            dry_run=self.dry_run,
+            index=0,
+            hooks=hooks,
+            strict_tools=True,
+            max_steps=8,
         )
         gates: list[GateResult] = []
-        stop_block = hook_block_reason(stop_results, assume_yes=self.assume_yes)
         exit_code = result.returncode
-        if stop_block:
-            gates.append(GateResult("SUBAGENT-HOOK", "BLOCKED", stop_block))
-            exit_code = max(exit_code, 2)
         hooks.fire(
             "SessionEnd",
             payload={"agent": agent_name, "session": session.id, "reason": "complete"},
             session=session,
             dry_run=self.dry_run,
-        )
-        self._record_memory(
-            session,
-            command=f"agent-{agent_name}",
-            arguments=prompt_text,
-            status="PASS" if exit_code == 0 else "FAIL",
-            notes=result.last_message[:4000],
-            gates=gates,
         )
         session.finish_node(
             agent_node,
@@ -987,11 +1059,20 @@ class CodexSkillRuntime:
         )
         session.event("session.stop", f"Finished agent {agent_name}")
         session.set_status("done" if exit_code == 0 else "failed")
+        self._record_memory(
+            session,
+            command=f"agent-{agent_name}",
+            arguments=prompt_text,
+            status="PASS" if exit_code == 0 else "FAIL",
+            notes=result.last_message[:4000],
+            gates=gates,
+        )
         return RuntimeResult(session=session, primary=result, tasks=[], gates=gates, exit_code=exit_code)
 
     def resume_session(self, session_or_path: str, prompt_text: str = "") -> RuntimeResult:
         session = self._new_session("resume")
-        context = replay_context(self.project_root, session_or_path)
+        native_resume = self._attach_prior_conversation(session, session_or_path)
+        context = "" if native_resume else replay_context(self.project_root, session_or_path)
         question_context = pending_question_context(self.project_root, session_or_path)
         runtime_context = self._context_bundle(session=session)
         session.event("session.start", "Starting transcript resume", source=session_or_path)
@@ -1033,6 +1114,7 @@ class CodexSkillRuntime:
                 metadata={"returncode": result.returncode},
             )
         if not waiting:
+            _finish_terminal(session, resume_node, result.returncode)
             self._record_memory(
                 session,
                 command="resume",
@@ -1041,10 +1123,7 @@ class CodexSkillRuntime:
                 notes=result.last_message[:4000],
                 gates=[],
             )
-        if not waiting:
-            session.finish_node(resume_node, status="done" if result.returncode == 0 else "failed")
-            session.set_status("done" if result.returncode == 0 else "failed")
-        else:
+        if waiting:
             maybe_update_session_memory(
                 session,
                 command="resume",
@@ -1054,6 +1133,33 @@ class CodexSkillRuntime:
                 force=True,
             )
         return RuntimeResult(session=session, primary=result, tasks=[], gates=[], exit_code=0 if waiting else result.returncode)
+
+    def _attach_prior_conversation(self, session: RuntimeSession, session_or_path: str) -> bool:
+        attach = getattr(self.codex, "attach_session", None)
+        if not callable(attach):
+            return False
+        try:
+            prior_dir = find_session_dir(self.project_root, session_or_path)
+            messages = load_api_messages(prior_dir, limit=100, max_chars=50000)
+            conversation_id = next(
+                (
+                    str(item.get("metadata", {}).get("conversation_id") or "")
+                    for item in reversed(messages)
+                    if item.get("role") == "assistant"
+                ),
+                "",
+            )
+            if not conversation_id:
+                session.event("host.resume_fallback", "Prior session has no native conversation binding")
+                return False
+            attach(session.id, conversation_id)
+            session.event("host.resume", "Attached prior native conversation",
+                          conversation_id=conversation_id, source=str(prior_dir))
+            return True
+        except (KeyError, OSError, RuntimeError, ValueError) as exc:
+            session.event("host.resume_fallback", "Could not attach prior native conversation",
+                          reason=f"{type(exc).__name__}: {exc}")
+            return False
 
     def answer_question(self, session_or_path: str, answer: str, *, max_steps: int = 8) -> RuntimeResult:
         answered = answer_pending_question(self.project_root, session_or_path, answer)
@@ -1114,14 +1220,14 @@ class CodexSkillRuntime:
             body="You verify that the strict runtime action loop can execute one read action and reach final status.",
             raw="",
         )
-        executor = ToolExecutor(
+        executor = self._wrap_tool_executor(ToolExecutor(
             project_root=self.project_root,
             hooks=self.hooks,
             session=session,
             assume_yes=True,
             allowed_tools=["Read"],
             additional_dirs=self.additional_dirs,
-        )
+        ))
         loop = StrictActionLoop(
             codex=self.codex,
             session=session,
@@ -1147,18 +1253,10 @@ class CodexSkillRuntime:
             qa_mode="off",
             dry_run=self.dry_run,
         )
-        session.finish_node(agent_node, status="done" if loop_result.status in {"FINAL", "DRY-RUN"} else "blocked")
-        session.write_json(
-            "strict-result.json",
-            {
-                "status": loop_result.status,
-                "final": loop_result.final,
-                "tool_results": [
-                    {"tool": result.tool, "status": result.status, "summary": result.summary, "data": result.data}
-                    for result in loop_result.tool_results
-                ],
-            },
-        )
+        if not loop_result.dry_run:
+            session.commit_outcome(loop_result.outcome)
+        session.finish_node(agent_node, status=_loop_node_status(loop_result))
+        session.write_json("strict-result.json", _serialize_loop_result(loop_result))
         stop_results = self.hooks.fire(
             "Stop",
             payload={"command": "strict-smoke", "session": session.id, "strict_tools": True},
@@ -1177,14 +1275,18 @@ class CodexSkillRuntime:
         session.event("session.stop", "Finished strict smoke")
 
         primary = loop_result.codex_runs[-1] if loop_result.codex_runs else None
-        status = "PASS" if loop_result.status == "FINAL" else loop_result.status
-        gates = [GateResult("STRICT-SMOKE", status, loop_result.final)]
-        exit_code = primary.returncode if primary is not None else 0
-        if status not in {"PASS", "DRY-RUN"}:
-            exit_code = max(exit_code, 2)
+        gates = [
+            _gate_for_loop(
+                "STRICT-SMOKE",
+                loop_result,
+                dry_run_reason="Strict smoke prompt was prepared but not executed.",
+            )
+        ]
+        exit_code = max(primary.returncode if primary is not None else 0, _loop_exit_code(loop_result))
         if stop_block:
             gates.append(GateResult("STOP-HOOK", "BLOCKED", stop_block))
             exit_code = max(exit_code, 2)
+        _finish_terminal(session, skill_node, exit_code)
         self._record_memory(
             session,
             command="strict-smoke",
@@ -1193,8 +1295,6 @@ class CodexSkillRuntime:
             notes=loop_result.final[:4000],
             gates=gates,
         )
-        session.finish_node(skill_node, status="done" if exit_code == 0 else "failed")
-        session.set_status("done" if exit_code == 0 else "failed")
         return RuntimeResult(session=session, primary=primary, tasks=[], gates=gates, exit_code=exit_code)
 
     def _run_agent_task(
@@ -1210,6 +1310,10 @@ class CodexSkillRuntime:
         hooks: HookDispatcher | None = None,
         strict_tools: bool = False,
         max_steps: int = 4,
+        agent_depth: int = 0,
+        max_agent_depth: int = 4,
+        timeout_seconds: int | None = None,
+        hook_recursion_guard: bool = False,
     ) -> CodexRunResult:
         try:
             agent = self.loader.load_agent(agent_name)
@@ -1226,12 +1330,13 @@ class CodexSkillRuntime:
             assume_yes=self.assume_yes,
             explicit_output_style=self.output_style,
         )
-        active_hooks.fire(
-            "SubagentStart",
-            payload={"agent_type": agent_name, "agent": agent_name, "purpose": purpose},
-            session=session,
-            dry_run=self.dry_run,
-        )
+        if not hook_recursion_guard:
+            active_hooks.fire(
+                "SubagentStart",
+                payload={"agent_type": agent_name, "agent": agent_name, "purpose": purpose},
+                session=session,
+                dry_run=self.dry_run,
+            )
         agent_node = session.start_node(
             "agent",
             agent_name,
@@ -1256,6 +1361,10 @@ class CodexSkillRuntime:
             )
 
             def nested_task_runner(nested_agent: str, nested_purpose: str, nested_prompt: str) -> str:
+                if agent_depth >= max_agent_depth:
+                    raise ToolExecutionError(
+                        f"Maximum nested agent depth reached: {max_agent_depth}"
+                    )
                 nested = self._run_agent_task(
                     session=session,
                     parent_command=parent_command,
@@ -1265,11 +1374,19 @@ class CodexSkillRuntime:
                     parent_result=f"Nested task from {agent_name}",
                     index=index + 100,
                     hooks=active_hooks,
-                    strict_tools=False,
+                    strict_tools=True,
+                    max_steps=max_steps,
+                    agent_depth=agent_depth + 1,
+                    max_agent_depth=max_agent_depth,
                 )
+                if nested.returncode != 0:
+                    raise ToolExecutionError(
+                        f"Nested agent {nested_agent} failed with exit {nested.returncode}: "
+                        f"{nested.last_message[-1000:]}"
+                    )
                 return nested.last_message
 
-            executor = ToolExecutor(
+            executor = self._wrap_tool_executor(ToolExecutor(
                 project_root=self.project_root,
                 hooks=active_hooks,
                 session=session,
@@ -1281,7 +1398,7 @@ class CodexSkillRuntime:
                 agent_mcp_servers=self._agent_mcp_servers(agent),
                 agent_name=agent_name,
                 agent_memory_scope=agent_memory_scope(agent),
-            )
+            ))
             loop = StrictActionLoop(
                 codex=self.codex,
                 session=session,
@@ -1292,6 +1409,8 @@ class CodexSkillRuntime:
                 model=profile.model,
                 reasoning_effort=profile.effort,
                 use_output_schema=self.strict_schema,
+                label_prefix=f"agent-{index}-{agent_name}",
+                timeout_seconds=timeout_seconds,
             )
             loop_result = loop.run(
                 command=f"agent-{agent_name}",
@@ -1307,14 +1426,7 @@ class CodexSkillRuntime:
             )
             session.write_json(
                 f"task-{index}-{agent_name}/strict-result.json",
-                {
-                    "status": loop_result.status,
-                    "final": loop_result.final,
-                    "tool_results": [
-                        {"tool": result.tool, "status": result.status, "summary": result.summary, "data": result.data}
-                        for result in loop_result.tool_results
-                    ],
-                },
+                _serialize_loop_result(loop_result),
             )
             result = loop_result.codex_runs[-1] if loop_result.codex_runs else self.codex.exec_prompt(
                 session=session,
@@ -1323,8 +1435,7 @@ class CodexSkillRuntime:
                 prompt="",
                 dry_run=True,
             )
-            if loop_result.status == "BLOCKED":
-                result.returncode = max(result.returncode, 2)
+            result.returncode = max(result.returncode, _loop_exit_code(loop_result))
         else:
             prompt = agent_task_prompt(
                 parent_command=parent_command,
@@ -1346,8 +1457,9 @@ class CodexSkillRuntime:
                 dry_run=self.dry_run,
                 model=profile.model,
                 reasoning_effort=profile.effort,
+                timeout_seconds=timeout_seconds,
             )
-        stop_results = active_hooks.fire(
+        stop_results = [] if hook_recursion_guard else active_hooks.fire(
             "SubagentStop",
             payload={"agent_type": agent_name, "agent": agent_name, "returncode": result.returncode},
             session=session,
@@ -1407,7 +1519,7 @@ class CodexSkillRuntime:
         )
 
     def _new_session(self, label: str) -> RuntimeSession:
-        return RuntimeSession(
+        session = RuntimeSession(
             self.project_root,
             label,
             metadata={
@@ -1417,6 +1529,16 @@ class CodexSkillRuntime:
                 "qa_mode": self.qa_mode,
             },
         )
+        self.codex.register_session(session.id)
+        return session
+
+    def _wrap_tool_executor(self, executor):
+        return self.tool_executor_wrapper(executor) if self.tool_executor_wrapper else executor
+
+    def close(self) -> None:
+        close = getattr(self.composition, "close", None)
+        if callable(close):
+            close()
 
     def _run_required_qa(
         self,
@@ -1561,7 +1683,10 @@ class CodexSkillRuntime:
             self.loader.settings_candidates(),
             self.project_root,
             prompt_runner=self._run_prompt_hook,
+            agent_runner=self._run_agent_hook,
             inline_sources=inline_sources,
+            async_service=self.composition.async_hooks if self.composition else None,
+            async_launcher=self.composition.async_hook_launcher if self.composition else None,
         )
 
     def _preloaded_skills(self, agent: MarkdownDocument, *, arguments: str = "") -> str:
@@ -1751,7 +1876,12 @@ class CodexSkillRuntime:
 
 
 def _runtime_schema_path() -> Path:
-    return Path(__file__).resolve().parents[1] / "schemas" / "action-result.schema.json"
+    from .schemas import action_result_schema_path
+
+    source_schema = Path(__file__).resolve().parents[1] / "schemas" / "action-result.schema.json"
+    if source_schema.is_file():
+        return source_schema
+    return action_result_schema_path()
 
 
 def _chat_turn_prompt(*, message: str, context: str, skill_registry: str) -> str:
@@ -1800,13 +1930,15 @@ The user is interacting through the generic runtime chat UI. Treat this as the p
 """
 
 
-def _resume_context_block(project_root: Path, resume_from: str | None) -> str:
+def _resume_context_block(project_root: Path, resume_from: str | None, *, native_resume: bool = False) -> str:
     if not resume_from:
         return ""
-    try:
-        replay = replay_context(project_root, resume_from)
-    except (FileNotFoundError, OSError, ValueError) as exc:
-        replay = f"Runtime could not reconstruct the prior session replay: {exc}"
+    replay = ""
+    if not native_resume:
+        try:
+            replay = replay_context(project_root, resume_from)
+        except (FileNotFoundError, OSError, ValueError) as exc:
+            replay = f"Runtime could not reconstruct the prior session replay: {exc}"
     try:
         question = pending_question_context(project_root, resume_from)
     except (FileNotFoundError, OSError, ValueError) as exc:

@@ -102,6 +102,16 @@ def update_task(
     if status is not None:
         if status not in VALID_STATUSES:
             return {"success": False, "taskId": task_id, "updatedFields": [], "error": f"Invalid status: {status}"}
+        if status == "completed":
+            unresolved = [
+                item for item in _string_list(task.get("blockedBy"))
+                if not isinstance(tasks.get(item), dict) or tasks[item].get("status") != "completed"
+            ]
+            if unresolved:
+                return {
+                    "success": False, "taskId": task_id, "updatedFields": [],
+                    "error": f"Task is blocked by unresolved dependencies: {', '.join(unresolved)}",
+                }
         if status != old_status:
             task["status"] = status
             updated.append("status")
@@ -116,6 +126,9 @@ def update_task(
         task["metadata"] = merged
         updated.append("metadata")
     if add_blocks:
+        candidate = _candidate_edges(tasks, task_id, add_blocks, direction="blocks")
+        if _has_cycle(candidate):
+            return {"success": False, "taskId": task_id, "updatedFields": [], "error": "Task dependency cycle"}
         task_blocks = _string_list(task.get("blocks"))
         for block_id in add_blocks:
             if block_id not in task_blocks:
@@ -125,6 +138,9 @@ def update_task(
             _add_unique_reverse(tasks, block_id, "blockedBy", task_id)
         updated.append("blocks")
     if add_blocked_by:
+        candidate = _candidate_edges(tasks, task_id, add_blocked_by, direction="blockedBy")
+        if _has_cycle(candidate):
+            return {"success": False, "taskId": task_id, "updatedFields": [], "error": "Task dependency cycle"}
         blocked_by = _string_list(task.get("blockedBy"))
         for blocker_id in add_blocked_by:
             if blocker_id not in blocked_by:
@@ -175,6 +191,41 @@ def _add_unique_reverse(tasks: dict[str, Any], task_id: str, field: str, value: 
         values.append(value)
     target[field] = values
     target["updated_at"] = _now()
+
+
+def _candidate_edges(tasks: dict[str, Any], task_id: str, values: list[str], *, direction: str) -> dict[str, set[str]]:
+    edges = {
+        str(key): set(_string_list(task.get("blockedBy")))
+        for key, task in tasks.items() if isinstance(task, dict)
+    }
+    edges.setdefault(task_id, set())
+    for value in values:
+        value = str(value)
+        edges.setdefault(value, set())
+        if direction == "blockedBy":
+            edges[task_id].add(value)
+        else:
+            edges[value].add(task_id)
+    return edges
+
+
+def _has_cycle(edges: dict[str, set[str]]) -> bool:
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def visit(task_id: str) -> bool:
+        if task_id in visiting:
+            return True
+        if task_id in visited:
+            return False
+        visiting.add(task_id)
+        if any(visit(dependency) for dependency in edges.get(task_id, ())):
+            return True
+        visiting.remove(task_id)
+        visited.add(task_id)
+        return False
+
+    return any(visit(task_id) for task_id in edges)
 
 
 def _is_internal(task: dict[str, Any]) -> bool:

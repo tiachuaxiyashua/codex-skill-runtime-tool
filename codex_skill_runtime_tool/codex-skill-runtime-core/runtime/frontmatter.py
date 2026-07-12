@@ -165,9 +165,6 @@ def _parse_value(value: str) -> Any:
     if value.isdigit():
         return int(value)
 
-    if "," in value and not value.startswith("["):
-        return [part.strip() for part in value.split(",") if part.strip()]
-
     if value.startswith("[") and value.endswith("]"):
         inner = value[1:-1].strip()
         if not inner:

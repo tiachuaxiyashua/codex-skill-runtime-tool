@@ -1,0 +1,23 @@
+{
+  "name": "universal-runtime",
+  "version": "1.0.0",
+  "description": "Delegate Claude Code, Codex, or mixed-format skills to Universal Agent Runtime through MCP.",
+  "author": {
+    "name": "Universal Agent Runtime"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Universal Runtime",
+    "shortDescription": "Run mixed Claude and Codex skills through MCP.",
+    "longDescription": "Discovers and executes Claude Code, Codex, and mixed-format skills with persistent runtime sessions, progress, questions, artifacts, and results.",
+    "developerName": "Universal Agent Runtime",
+    "category": "Productivity",
+    "capabilities": ["Interactive", "MCP", "Background"],
+    "defaultPrompt": [
+      "Use Universal Runtime to run this external skill.",
+      "Check whether Universal Runtime can execute this skill.",
+      "Continue my existing Universal Runtime session."
+    ]
+  },
+  "mcpServers": "./.mcp.json"
+}

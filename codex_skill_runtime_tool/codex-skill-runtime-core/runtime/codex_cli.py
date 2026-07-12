@@ -9,7 +9,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
+from typing import Callable, Iterable
 
 from .api_transcript import append_api_message
 from .session import RuntimeSession
@@ -116,6 +116,48 @@ class CodexCLI:
         self.config_overrides = [str(value) for value in (config_overrides or []) if str(value).strip()]
         self.global_args = [str(value) for value in (global_args or []) if str(value).strip()]
         self.profile = profile
+        self._active_lock = threading.RLock()
+        self._active_processes: dict[str, set[subprocess.Popen[bytes]]] = {}
+        self._known_sessions: set[str] = set()
+        self._cancelled_sessions: set[str] = set()
+
+    def register_session(self, session_id: str) -> None:
+        with self._active_lock:
+            self._known_sessions.add(session_id)
+
+    def _register_process(self, session_id: str, process: subprocess.Popen[bytes]) -> None:
+        with self._active_lock:
+            self._known_sessions.add(session_id)
+            self._active_processes.setdefault(session_id, set()).add(process)
+            cancelled = session_id in self._cancelled_sessions
+        if cancelled:
+            self._terminate_process(process)
+
+    def _unregister_process(self, session_id: str, process: subprocess.Popen[bytes]) -> None:
+        with self._active_lock:
+            processes = self._active_processes.get(session_id)
+            if processes is None:
+                return
+            processes.discard(process)
+            if not processes:
+                self._active_processes.pop(session_id, None)
+
+    def cancel_session(self, session_id: str) -> bool:
+        with self._active_lock:
+            processes = tuple(self._active_processes.get(session_id, ()))
+            known = session_id in self._known_sessions
+            if known:
+                self._cancelled_sessions.add(session_id)
+        for process in processes:
+            self._terminate_process(process)
+        return known or bool(processes)
+
+    @staticmethod
+    def _terminate_process(process: subprocess.Popen[bytes]) -> None:
+        try:
+            _terminate_codex_process_group(process)
+        except (AttributeError, TypeError):
+            process.terminate()
 
     def resolve_executable(self) -> str:
         if Path(self.executable).exists():
@@ -279,6 +321,8 @@ class CodexCLI:
                 timeout_seconds=effective_timeout,
                 stall_timeout_seconds=stall_timeout,
                 env=child_env,
+                on_start=lambda process: self._register_process(session.id, process),
+                on_finish=lambda process: self._unregister_process(session.id, process),
             )
             effective_returncode, terminal_event, failure_reason = _analyze_codex_run(
                 stdout_path=attempt_stdout_path,
@@ -519,6 +563,8 @@ def _run_codex_subprocess(
     timeout_seconds: int | None,
     stall_timeout_seconds: int | None,
     env: dict[str, str] | None,
+    on_start: Callable[[subprocess.Popen[bytes]], None] | None = None,
+    on_finish: Callable[[subprocess.Popen[bytes]], None] | None = None,
 ) -> subprocess.CompletedProcess:
     started_at = time.monotonic()
     last_output_at = [started_at]
@@ -554,6 +600,8 @@ def _run_codex_subprocess(
             env=env,
             **_codex_process_group_kwargs(),
         )
+        if on_start is not None:
+            on_start(process)
         assert process.stdout is not None
         assert process.stderr is not None
         stdout_thread = threading.Thread(target=pump, args=(process.stdout, stdout), daemon=True)
@@ -593,6 +641,8 @@ def _run_codex_subprocess(
             returncode = 125 if "no stream output" in stopped_reason[0] else 124
         else:
             returncode = process.returncode if process.returncode is not None else 1
+        if on_finish is not None:
+            on_finish(process)
 
     return subprocess.CompletedProcess(command, returncode)
 

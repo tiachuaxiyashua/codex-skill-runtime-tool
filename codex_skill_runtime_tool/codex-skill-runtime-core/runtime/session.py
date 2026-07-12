@@ -1,14 +1,24 @@
 from __future__ import annotations
 
 import json
+import hashlib
+import mimetypes
 import threading
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from .state_paths import runtime_state_path
+from .state.database import StateDatabase
+from .state.blobs import BlobStore
+from .state.repository import StateRepository
+from .state_paths import runtime_state_path, runtime_state_root
 from .transcript import append_transcript_event
+from .outcomes.model import ExecutionOutcome
+from .outcomes.surfaces import serialize_outcome
+
+
+LARGE_STATE_BLOB_BYTES = 64 * 1024
 
 
 @dataclass
@@ -31,11 +41,15 @@ class RuntimeSession:
         self.events_path = self.dir / "events.jsonl"
         self.transcript_path = self.dir / "transcript.jsonl"
         self._state_lock = threading.RLock()
+        self._event_counter = 0
         self._node_counter = 0
         self._nodes: dict[str, dict[str, Any]] = {}
         self._root_node_id: str | None = None
         self._status = "created"
         self.metadata = dict(metadata or {})
+        self.repository = StateRepository(StateDatabase(runtime_state_root(self.root)))
+        self.blob_store = BlobStore(runtime_state_root(self.root), self.repository.database)
+        self.repository.upsert_session(self.id, label=self.label, status=self._status, metadata=self.metadata)
         self._write_ui_state()
 
     def path(self, *parts: str) -> Path:
@@ -46,17 +60,31 @@ class RuntimeSession:
     def write_text(self, relative: str, text: str) -> Path:
         path = self.path(relative)
         path.write_text(text, encoding="utf-8")
+        if len(text.encode("utf-8")) >= LARGE_STATE_BLOB_BYTES:
+            self._record_blob_reference(path, provenance={"source": "write_text", "relative": relative})
         return path
 
     def write_json(self, relative: str, data: Any) -> Path:
         path = self.path(relative)
-        path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        text = json.dumps(data, ensure_ascii=False, indent=2)
+        path.write_text(text, encoding="utf-8")
+        if len(text.encode("utf-8")) >= LARGE_STATE_BLOB_BYTES:
+            self._record_blob_reference(path, provenance={"source": "write_json", "relative": relative})
         return path
 
     def set_status(self, status: str, **extra: Any) -> None:
         with self._state_lock:
             self._status = status
             self._write_ui_state(extra=extra)
+            if status in {"done", "failed", "blocked", "cancelled"}:
+                for log_path in (self.events_path, self.transcript_path):
+                    if log_path.is_file():
+                        self._record_blob_reference(log_path, provenance={"source": "terminal_log", "status": status})
+
+    def commit_outcome(self, outcome: ExecutionOutcome) -> None:
+        if not outcome.status.terminal:
+            raise ValueError("session outcome must be terminal")
+        self.repository.commit_session_outcome(self.id, serialize_outcome(outcome))
 
     def start_node(
         self,
@@ -140,6 +168,27 @@ class RuntimeSession:
         metadata: dict[str, Any] | None = None,
     ) -> None:
         artifact_path = str(path)
+        resolved_artifact = Path(path).expanduser().resolve()
+        if resolved_artifact.is_file():
+            blob = self.blob_store.put(
+                resolved_artifact.read_bytes(),
+                media_type=type_ or mimetypes.guess_type(resolved_artifact.name)[0] or "application/octet-stream",
+            )
+            artifact_id = hashlib.sha256(
+                f"{self.id}\0{resolved_artifact}\0{blob.digest}".encode("utf-8")
+            ).hexdigest()
+            self.blob_store.add_reference(
+                artifact_id,
+                self.id,
+                blob.digest,
+                path=str(resolved_artifact),
+                media_type=type_ or mimetypes.guess_type(resolved_artifact.name)[0] or "application/octet-stream",
+                provenance={
+                    "created_by_node_id": created_by_node_id or self._latest_active_node_id(),
+                    "created_by_agent": created_by_agent or self._latest_active_agent_name(),
+                    "metadata": metadata or {},
+                },
+            )
         item = {
             "path": artifact_path,
             "type": type_ or _artifact_type(artifact_path),
@@ -260,10 +309,14 @@ class RuntimeSession:
                 break
         return "\n".join(lines).strip()
 
-    def event(self, type_: str, message: str, **data: Any) -> None:
+    def event(self, type_: str, message: str, *, idempotency_key: str | None = None, **data: Any) -> None:
         event = RuntimeEvent(type=type_, message=message, data=data)
-        with self.events_path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(asdict(event), ensure_ascii=False) + "\n")
+        with self._state_lock:
+            self._event_counter += 1
+            key = idempotency_key or f"event-{self._event_counter}"
+            self.repository.append_event(self.id, type_, message, data, idempotency_key=key)
+            with self.events_path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(asdict(event), ensure_ascii=False) + "\n")
         append_transcript_event(
             self.transcript_path,
             session_id=self.id,
@@ -311,6 +364,24 @@ class RuntimeSession:
         if type_ in {"gate", "question", "artifact", "mcp", "parallel_group"}:
             return self._latest_active_node_id(type_="agent") or self._latest_active_node_id(type_="skill")
         return self._root_node_id
+
+    def _record_blob_reference(self, path: Path, *, provenance: dict[str, Any]) -> None:
+        resolved = path.expanduser().resolve()
+        if not resolved.is_file():
+            return
+        media_type = mimetypes.guess_type(resolved.name)[0] or "application/octet-stream"
+        blob = self.blob_store.put(resolved.read_bytes(), media_type=media_type)
+        artifact_id = hashlib.sha256(
+            f"{self.id}\0state\0{resolved}\0{blob.digest}".encode("utf-8")
+        ).hexdigest()
+        self.blob_store.add_reference(
+            artifact_id,
+            self.id,
+            blob.digest,
+            path=str(resolved),
+            media_type=media_type,
+            provenance=provenance,
+        )
 
     def _latest_active_node_id(self, *, type_: str | None = None) -> str | None:
         for node in reversed(list(self._nodes.values())):
@@ -375,6 +446,12 @@ class RuntimeSession:
         }
         if extra:
             state.update(extra)
+        self.repository.upsert_session(
+            self.id,
+            label=self.label,
+            status=str(state["status"]),
+            metadata={**self.metadata, **(extra or {})},
+        )
         self.path("session-state.json").write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
         self.path("task-tree.json").write_text(
             json.dumps(

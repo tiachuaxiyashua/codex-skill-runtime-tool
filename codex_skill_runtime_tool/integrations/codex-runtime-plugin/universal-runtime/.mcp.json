@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "universal-runtime": {
+      "command": "skill-runtime",
+      "args": [
+        "--root",
+        "${SKILL_RUNTIME_WORKSPACE}",
+        "--target-workspace",
+        "${SKILL_RUNTIME_WORKSPACE}",
+        "--runtime-state-root",
+        "${SKILL_RUNTIME_STATE_ROOT}",
+        "--skill-repo",
+        "${SKILL_RUNTIME_SKILL_REPOS}",
+        "runtime-mcp"
+      ]
+    }
+  }
+}

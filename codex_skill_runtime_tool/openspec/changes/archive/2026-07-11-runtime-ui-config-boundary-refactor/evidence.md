@@ -59,7 +59,7 @@ Observed:
 
 ```text
 SERVER_IMPORT_OK
-target_workspace= /Users/sanchuan/Documents/chuanproject/claude_code_game_sutdio
+target_workspace= ../../../..
 skill_repos= 1
 model= gpt-5.4
 ```

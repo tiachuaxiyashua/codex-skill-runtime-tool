@@ -1,0 +1,4 @@
+interface:
+  display_name: Hybrid fixture
+  short_description: Exercises the Codex interface
+  default_prompt: Run hybrid

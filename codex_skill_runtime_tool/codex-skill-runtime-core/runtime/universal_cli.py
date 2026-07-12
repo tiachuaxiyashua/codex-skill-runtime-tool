@@ -5,16 +5,25 @@ import json
 import os
 import re
 import shlex
+import subprocess
+import sys
+import uuid
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
 from .codex_cli import CodexCLI
+from . import __version__
 from .mcp import discover_mcp_servers
 from .mcp_oauth import complete_oauth_authorization, start_oauth_authorization
 from .plugins import set_plugin_enabled
 from .runtime import CodexSkillRuntime, RuntimeResult
 from .selftest import SelfTester
+from .services.doctor import Doctor, DoctorStatus
+from .services.release_gate import ReleaseGate, RequiredSuite
+from .services.retention import RetentionService
+from .services.runtime_mcp_server import CodexSkillRuntimeBackend, RuntimeMcpService, serve_stdio
+from .state.database import StateDatabase
 
 
 @dataclass(frozen=True)
@@ -43,6 +52,8 @@ class RuntimeConfig:
     output_style: str | None = None
     system_prompt: str | None = None
     append_system_prompt: str | None = None
+    execution_engine: str = "host"
+    runtime_host: str = "codex-app-server"
 
 
 def main(argv: list[str]) -> int:
@@ -56,8 +67,15 @@ def main(argv: list[str]) -> int:
     if args.command_name == "ui":
         return _interactive_loop(config)
 
-    runtime = _runtime_from_config(config)
-    return _dispatch_noninteractive(args, config, runtime, parser)
+    runtime = _runtime_from_config(config, process_argv=[sys.argv[0], *argv])
+    try:
+        return _dispatch_noninteractive(args, config, runtime, parser)
+    finally:
+        runtime.close()
+
+
+def console_main() -> int:
+    return main(sys.argv[1:])
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -65,6 +83,7 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="skill-runtime",
         description="Load and run Claude Code skills, commands, agents, hooks, and MCP tools on top of Codex CLI.",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument(
         "--root",
         default=str(Path.cwd()),
@@ -107,6 +126,14 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output-style", default=None, help="Claude Code compatible output style hint for prompt construction.")
     parser.add_argument("--system-prompt", default=None, help="Override runtime system prompt text or @file path.")
     parser.add_argument("--append-system-prompt", default=None, help="Append runtime system prompt text or @file path.")
+    parser.add_argument("--execution-engine", choices=["host", "legacy"], default="host",
+                        help="Model execution engine. Host is the production default; legacy is rollback-only.")
+    parser.add_argument(
+        "--runtime-host",
+        choices=["codex-app-server", "claude-code", "standalone-openai", "standalone-anthropic"],
+        default="codex-app-server",
+        help="Host adapter used by the unified execution engine.",
+    )
 
     sub = parser.add_subparsers(dest="command_name", required=True)
     sub.add_parser("ui", help="Open an interactive terminal interface.")
@@ -115,9 +142,12 @@ def _build_parser() -> argparse.ArgumentParser:
     sub.add_parser("agents", help="List discovered agents.")
     sub.add_parser("plugins", help="List discovered local plugins and enablement state.")
 
-    plugin = sub.add_parser("plugin", help="Enable or disable a local plugin by name.")
-    plugin.add_argument("operation", choices=["enable", "disable"])
+    plugin = sub.add_parser("plugin", help="Install and manage materialized runtime plugins.")
+    plugin.add_argument("operation", choices=[
+        "install", "enable", "disable", "upgrade", "rollback", "uninstall", "status", "reconcile",
+    ])
     plugin.add_argument("name")
+    plugin.add_argument("--source", default=None, help="Directory or zip source for upgrade.")
     plugin.add_argument("--plugin-root", dest="plugin_root", default=None, help="Optional exact plugin root path.")
 
     run = sub.add_parser("run", help="Run a slash command from the loaded skill repository.")
@@ -150,6 +180,21 @@ def _build_parser() -> argparse.ArgumentParser:
     selftest.add_argument("--live-qa-target", default=None, help="Optional project path for a real Codex qa-tester self-test.")
     selftest.add_argument("--live-strict-target", default=None, help="Optional file path for a real strict action-loop self-test.")
     selftest.add_argument("--only", action="append", default=[], help="Run only matching self-test names. Repeatable; accepts hyphenated check names.")
+
+    sub.add_parser("runtime-mcp", help="Serve Universal Agent Runtime over MCP stdio.")
+    runtime_worker = sub.add_parser("runtime-worker", help=argparse.SUPPRESS)
+    runtime_worker.add_argument("session_id")
+    hook_worker = sub.add_parser("runtime-hook-worker", help=argparse.SUPPRESS)
+    hook_worker.add_argument("run_id")
+
+    doctor = sub.add_parser("doctor", help="Run stable runtime, state, host, and capacity diagnostics.")
+    doctor.add_argument("--capacity-warning-bytes", type=int, default=1024 ** 3)
+
+    retention = sub.add_parser("retention", help="Preview or apply terminal session retention and blob GC.")
+    retention.add_argument("--older-than-days", type=int, required=True)
+    retention.add_argument("--dry-run", action="store_true")
+
+    sub.add_parser("release-gate", help="Run explicit hermetic release suites; zero discovery fails.")
     return parser
 
 
@@ -246,19 +291,45 @@ def _config_from_args(args: argparse.Namespace, *, argv: list[str] | None = None
         output_style=_effective_optional_text(args, "output_style", runtime_env, ("SKILL_RUNTIME_OUTPUT_STYLE",), explicit, ("--output-style",)),
         system_prompt=_effective_optional_text(args, "system_prompt", runtime_env, ("SKILL_RUNTIME_SYSTEM_PROMPT",), explicit, ("--system-prompt",)),
         append_system_prompt=_effective_optional_text(args, "append_system_prompt", runtime_env, ("SKILL_RUNTIME_APPEND_SYSTEM_PROMPT",), explicit, ("--append-system-prompt",)),
+        execution_engine=_effective_choice(
+            args, "execution_engine", runtime_env, ("SKILL_RUNTIME_EXECUTION_ENGINE",), explicit,
+            ("--execution-engine",), {"host", "legacy"},
+        ),
+        runtime_host=_effective_choice(
+            args, "runtime_host", runtime_env, ("SKILL_RUNTIME_HOST",), explicit,
+            ("--runtime-host",), {"codex-app-server", "claude-code", "standalone-openai", "standalone-anthropic"},
+        ),
         runtime_state_root=Path(runtime_state_root).expanduser().resolve() if runtime_state_root else None,
     )
     return _prepare_runtime_state_root(_prepare_isolated_codex_home(config))
 
 
-def _runtime_from_config(config: RuntimeConfig) -> CodexSkillRuntime:
+def _runtime_from_config(config: RuntimeConfig, *, process_argv: list[str] = None) -> CodexSkillRuntime:
     config = _prepare_runtime_state_root(_prepare_isolated_codex_home(config))
     target_workspace = (config.target_workspace or config.root).resolve()
     skill_repos = tuple(config.skill_repos or (config.root, *config.add_dirs))
     codex_add_dirs = _unique_paths([*config.add_dirs, *skill_repos])
-    return CodexSkillRuntime(
-        project_root=target_workspace,
-        codex=CodexCLI(
+    composition = None
+    if config.execution_engine == "host":
+        from .composition import build_runtime_composition
+
+        worker_argv = process_argv or [sys.argv[0], "run"]
+        composition = build_runtime_composition(
+            workspace=target_workspace,
+            state_root=config.runtime_state_root or _runtime_app_root() / ".skill-runtime" / "state",
+            host_name=config.runtime_host,
+            model=config.model or "",
+            codex_executable=config.codex,
+            codex_env=config.codex_env or {},
+            codex_config=config.codex_config,
+            codex_global_args=config.codex_global_args,
+            codex_profile=config.codex_profile,
+            async_hook_launcher=_detached_hook_launcher(worker_argv),
+            recover_async_hooks="runtime-hook-worker" not in worker_argv,
+        )
+        model_executor = composition.model_executor
+    else:
+        model_executor = CodexCLI(
             executable=config.codex,
             model=config.model,
             add_dirs=codex_add_dirs,
@@ -266,7 +337,10 @@ def _runtime_from_config(config: RuntimeConfig) -> CodexSkillRuntime:
             config_overrides=config.codex_config,
             global_args=config.codex_global_args,
             profile=config.codex_profile,
-        ),
+        )
+    return CodexSkillRuntime(
+        project_root=target_workspace,
+        codex=model_executor,
         dry_run=config.dry_run,
         assume_yes=config.assume_yes,
         qa_mode=config.qa,
@@ -275,6 +349,8 @@ def _runtime_from_config(config: RuntimeConfig) -> CodexSkillRuntime:
         system_prompt=config.system_prompt,
         append_system_prompt=config.append_system_prompt,
         strict_schema=config.strict_schema,
+        tool_executor_wrapper=composition.wrap_tool_executor if composition else None,
+        composition=composition,
     )
 
 
@@ -759,6 +835,78 @@ def _runtime_app_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+def _worker_command(argv: list[str]) -> list[str]:
+    values = list(argv)
+    try:
+        index = values.index("runtime-mcp")
+    except ValueError as exc:
+        raise RuntimeError("runtime-mcp command is missing from process arguments") from exc
+    values[index] = "runtime-worker"
+    if Path(values[0]).suffix.lower() in {".py", ".pyw"}:
+        return [sys.executable, *values]
+    return values
+
+
+def _hook_worker_command(argv: list[str]) -> list[str]:
+    commands = {
+        "ui", "inspect", "skills", "agents", "plugins", "plugin", "run", "chat", "agent",
+        "resume", "answer", "mcp-auth", "strict-smoke", "selftest", "runtime-mcp",
+        "runtime-worker", "runtime-hook-worker", "doctor", "retention", "release-gate",
+    }
+    values = list(argv)
+    index = next((position for position, value in enumerate(values) if value in commands), None)
+    if index is None:
+        raise RuntimeError("runtime command is missing from process arguments")
+    values = [*values[:index], "runtime-hook-worker"]
+    if Path(values[0]).suffix.lower() in {".py", ".pyw"}:
+        return [sys.executable, *values]
+    return values
+
+
+def _detached_worker_launcher():
+    command = _worker_command(sys.argv)
+
+    def launch(session_id: str) -> None:
+        kwargs = {
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+            "close_fds": True,
+        }
+        if os.name == "nt":
+            kwargs["creationflags"] = (
+                getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+                | getattr(subprocess, "DETACHED_PROCESS", 0)
+            )
+        else:
+            kwargs["start_new_session"] = True
+        subprocess.Popen([*command, session_id], **kwargs)
+
+    return launch
+
+
+def _detached_hook_launcher(process_argv: list[str]):
+    command = _hook_worker_command(process_argv)
+
+    def launch(run_id: str) -> None:
+        kwargs = {
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+            "close_fds": True,
+        }
+        if os.name == "nt":
+            kwargs["creationflags"] = (
+                getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+                | getattr(subprocess, "DETACHED_PROCESS", 0)
+            )
+        else:
+            kwargs["start_new_session"] = True
+        subprocess.Popen([*command, run_id], **kwargs)
+
+    return launch
+
+
 def _build_isolated_codex_config_toml(config: RuntimeConfig) -> str:
     top_level: dict[str, str] = {
         "disable_response_storage": "true",
@@ -823,13 +971,31 @@ def _dispatch_noninteractive(
         return 0
 
     if args.command_name == "plugin":
-        state = set_plugin_enabled(
-            config.target_workspace or config.root,
-            name=args.name,
-            root=args.plugin_root,
-            enabled=args.operation == "enable",
-        )
-        print(json.dumps({"ok": True, "state": state}, ensure_ascii=False, indent=2))
+        manager = runtime.composition.plugin_packages if runtime.composition else None
+        if manager is None:
+            raise RuntimeError("materialized plugin lifecycle requires the production host composition")
+        if args.operation == "install":
+            value = manager.install(Path(args.name))
+        elif args.operation == "upgrade":
+            if not args.source:
+                parser.error("plugin upgrade requires --source <directory-or-zip>")
+            value = manager.upgrade(args.name, Path(args.source))
+        elif args.operation == "enable":
+            value = manager.enable(args.name)
+        elif args.operation == "disable":
+            value = manager.disable(args.name)
+        elif args.operation == "rollback":
+            value = manager.rollback(args.name)
+        elif args.operation == "uninstall":
+            value = manager.uninstall(args.name)
+        elif args.operation == "reconcile":
+            manager.reconcile(args.name)
+            value = manager.status(args.name)
+        else:
+            value = manager.status(args.name)
+        payload = dict(value.__dict__)
+        payload["package_path"] = str(value.package_path)
+        print(json.dumps({"ok": True, "plugin": payload}, ensure_ascii=False, indent=2))
         return 0
 
     if args.command_name == "run":
@@ -883,6 +1049,56 @@ def _dispatch_noninteractive(
             additional_dirs=_unique_paths([*skill_repos[1:], *config.add_dirs]),
         )
         return tester.run_all(only=args.only or None)
+
+    state_root = config.runtime_state_root or _runtime_app_root() / ".skill-runtime" / "state"
+    database = StateDatabase(state_root)
+
+    if args.command_name == "runtime-mcp":
+        service = RuntimeMcpService(database, CodexSkillRuntimeBackend(runtime),
+                                    runtime_id="universal-agent-runtime",
+                                    background_launcher=_detached_worker_launcher())
+        serve_stdio(service)
+        return 0
+
+    if args.command_name == "runtime-worker":
+        service = RuntimeMcpService(
+            database, CodexSkillRuntimeBackend(runtime), runtime_id="universal-agent-runtime",
+            recover_background=False,
+        )
+        service.run_operation(args.session_id)
+        return 0
+
+    if args.command_name == "runtime-hook-worker":
+        service = runtime.composition.async_hooks if runtime.composition else None
+        if service is None:
+            raise RuntimeError("runtime-hook-worker requires the production host composition")
+        result = service.execute(
+            args.run_id, owner=f"hook-worker:{os.getpid()}:{uuid.uuid4().hex}",
+        )
+        print(json.dumps({"id": result.id, "status": result.status}, sort_keys=True))
+        return 0 if result.status == "SUCCESS" else 2
+
+    if args.command_name == "doctor":
+        report = Doctor(state_root, database).run(capacity_warning_bytes=args.capacity_warning_bytes)
+        print(report.to_json())
+        return {DoctorStatus.PASS: 0, DoctorStatus.WARN: 1, DoctorStatus.FAIL: 2}[report.status]
+
+    if args.command_name == "retention":
+        result = RetentionService(state_root, database).apply(
+            older_than_days=args.older_than_days, dry_run=args.dry_run,
+        )
+        print(json.dumps({"session_ids": result.session_ids, "blob_digests": result.blob_digests,
+                          "reclaimed_bytes": result.reclaimed_bytes, "dry_run": result.dry_run},
+                         sort_keys=True, ensure_ascii=False))
+        return 0
+
+    if args.command_name == "release-gate":
+        tests_root = Path(__file__).resolve().parents[1] / "tests"
+        names = ("unit", "contract", "integration", "characterization", "e2e", "release")
+        result = ReleaseGate(tuple(RequiredSuite(name, tests_root / name) for name in names)).run()
+        print(json.dumps({"passed": result.passed, "suites": [item.__dict__ for item in result.suites]},
+                         sort_keys=True, ensure_ascii=False))
+        return 0 if result.passed else 2
 
     parser.error(f"Unknown command: {args.command_name}")
     return 2
@@ -1314,6 +1530,8 @@ def _config_to_json(config: RuntimeConfig) -> dict[str, object]:
         "max_steps": config.max_steps,
         "add_dirs": [str(path) for path in config.add_dirs],
         "output_style": config.output_style,
+        "execution_engine": config.execution_engine,
+        "runtime_host": config.runtime_host,
     }
 
 

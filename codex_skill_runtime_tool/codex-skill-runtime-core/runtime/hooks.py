@@ -1,16 +1,20 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import re
 import shlex
 import subprocess
+import threading
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Optional
 
 from .session import RuntimeSession
 from .state_paths import runtime_state_path
+from .services.async_hooks import AsyncHookService
 
 
 @dataclass
@@ -49,6 +53,13 @@ PromptHookRunner = Callable[
     subprocess.CompletedProcess[str],
 ]
 
+AgentHookRunner = Callable[
+    [str, str, dict[str, Any], Optional[RuntimeSession], Optional[Path], int],
+    subprocess.CompletedProcess[str],
+]
+
+_AGENT_HOOK_UNSUPPORTED_EVENTS = frozenset({"SessionStart", "Setup", "SubagentStart"})
+
 
 class HookDispatcher:
     def __init__(
@@ -57,14 +68,21 @@ class HookDispatcher:
         project_root: Path,
         *,
         prompt_runner: PromptHookRunner | None = None,
+        agent_runner: AgentHookRunner | None = None,
         inline_sources: Iterable[tuple[Path, dict[str, Any], Path | None]] | None = None,
+        async_service: AsyncHookService | None = None,
+        async_launcher: Callable[[str], None] | None = None,
     ) -> None:
         paths = [settings_path] if isinstance(settings_path, Path) else list(settings_path)
         self.settings_path = paths[0] if paths else project_root / ".claude" / "settings.json"
         self.settings_paths = paths
         self.project_root = project_root
         self.prompt_runner = prompt_runner
+        self.agent_runner = agent_runner
         self.inline_sources = list(inline_sources or [])
+        self.async_service = async_service
+        self.async_launcher = async_launcher
+        self._agent_hook_state = threading.local()
         self.sources = self._load_sources()
         self.settings = self._merged_settings()
 
@@ -103,6 +121,7 @@ class HookDispatcher:
         dry_run: bool = False,
     ) -> list[HookResult]:
         results: list[HookResult] = []
+        seen: set[str] = set()
         hook_payload = self._build_payload(event, payload or {}, session=session)
         payload_text = json.dumps(hook_payload, ensure_ascii=False)
 
@@ -113,9 +132,32 @@ class HookDispatcher:
                 if not _matches(matcher, matcher_value):
                     continue
                 for hook in entry.get("hooks", []):
+                    identity = json.dumps(
+                        {
+                            "source": str(source.path.resolve()), "event": event,
+                            "matcher": matcher, "handler": hook,
+                        },
+                        ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                    )
+                    if identity in seen:
+                        continue
+                    seen.add(identity)
                     hook_type = hook.get("type")
+                    if hook.get("async") is True:
+                        result = self._dispatch_async(
+                            event=event, matcher=matcher, hook=hook, hook_type=hook_type,
+                            hook_payload=hook_payload, payload_text=payload_text, source=source,
+                            session=session, dry_run=dry_run,
+                        )
+                        results.append(result)
+                        continue
                     if hook_type == "skill":
                         skill_name = str(hook.get("skill", ""))
+                        if not skill_name:
+                            results.append(_invalid_hook_result(
+                                event, matcher, "skill", "required field missing: skill",
+                            ))
+                            continue
                         result = HookResult(
                             event=event,
                             matcher=matcher,
@@ -140,6 +182,12 @@ class HookDispatcher:
 
                     if hook_type == "prompt":
                         prompt = _expand_plugin_root(str(hook.get("prompt", "")), source.plugin_root)
+                        if event in _AGENT_HOOK_UNSUPPORTED_EVENTS:
+                            results.append(_invalid_hook_result(
+                                event, matcher, "prompt",
+                                f"prompt hook is not supported for event {event}",
+                            ))
+                            continue
                         timeout = int(hook.get("timeout", 30))
                         if dry_run:
                             result = _make_hook_result(
@@ -162,7 +210,18 @@ class HookDispatcher:
                                 skipped=True,
                             )
                         else:
-                            completed = self.prompt_runner(prompt, hook_payload, session, source.plugin_root, timeout)
+                            try:
+                                completed = self.prompt_runner(
+                                    prompt, hook_payload, session, source.plugin_root, timeout,
+                                )
+                            except (TimeoutError, subprocess.TimeoutExpired) as exc:
+                                completed = subprocess.CompletedProcess(
+                                    args=["prompt"], returncode=124, stdout="", stderr=str(exc),
+                                )
+                            except Exception as exc:
+                                completed = subprocess.CompletedProcess(
+                                    args=["prompt"], returncode=1, stdout="", stderr=str(exc),
+                                )
                             result = _make_hook_result(
                                 event=event,
                                 matcher=matcher,
@@ -171,6 +230,8 @@ class HookDispatcher:
                                 stdout=completed.stdout,
                                 stderr=completed.stderr,
                             )
+                            if result.returncode != 0:
+                                result = _fail_closed_handler_result(result)
                         results.append(result)
                         if session is not None:
                             session.event(
@@ -188,9 +249,45 @@ class HookDispatcher:
                             )
                         continue
 
+                    if hook_type == "agent":
+                        result = self._dispatch_agent(
+                            event=event,
+                            matcher=matcher,
+                            hook=hook,
+                            hook_payload=hook_payload,
+                            source=source,
+                            session=session,
+                            dry_run=dry_run,
+                        )
+                        results.append(result)
+                        if session is not None:
+                            session.event(
+                                "hook",
+                                f"{event} agent hook",
+                                matcher=matcher,
+                                returncode=result.returncode,
+                                skipped=result.skipped,
+                                stdout=(result.stdout or "")[-2000:],
+                                stderr=(result.stderr or "")[-2000:],
+                                decision=result.decision,
+                                permission_decision=result.permission_decision,
+                                updated_input=result.updated_input,
+                                source=str(source.path),
+                            )
+                        continue
+
                     if hook_type != "command":
+                        results.append(_invalid_hook_result(
+                            event, matcher, str(hook_type or "<missing>"),
+                            f"unsupported hook handler type: {hook_type or '<missing>'}",
+                        ))
                         continue
                     command = _expand_plugin_root(str(hook.get("command", "")), source.plugin_root)
+                    if not command.strip():
+                        results.append(_invalid_hook_result(
+                            event, matcher, "command", "required field missing: command",
+                        ))
+                        continue
                     timeout = int(hook.get("timeout", 10))
                     if dry_run:
                         result = _make_hook_result(event=event, matcher=matcher, command=command, returncode=0, stdout="", stderr="", skipped=True)
@@ -229,6 +326,128 @@ class HookDispatcher:
                         )
         return results
 
+    def _dispatch_agent(
+        self,
+        *,
+        event: str,
+        matcher: str,
+        hook: dict[str, Any],
+        hook_payload: dict[str, Any],
+        source: HookSource,
+        session: RuntimeSession | None,
+        dry_run: bool,
+    ) -> HookResult:
+        prompt = _expand_plugin_root(str(hook.get("prompt", "")), source.plugin_root)
+        agent = str(hook.get("agent") or "hook-verifier")
+        command = f"agent:{agent}:{prompt[:120]}"
+        if not prompt.strip():
+            return _invalid_hook_result(event, matcher, "agent", "required field missing: prompt")
+        if event in _AGENT_HOOK_UNSUPPORTED_EVENTS:
+            return _invalid_hook_result(
+                event, matcher, "agent", f"agent hook is not supported for event {event}",
+            )
+        if getattr(self._agent_hook_state, "depth", 0) > 0:
+            return _make_hook_result(
+                event=event, matcher=matcher, command=command, returncode=0,
+                stdout="", stderr="agent hook recursion suppressed", skipped=True,
+            )
+        if dry_run:
+            return _make_hook_result(
+                event=event, matcher=matcher, command=command, returncode=0,
+                stdout="", stderr="", skipped=True,
+            )
+        if self.agent_runner is None:
+            return _invalid_hook_result(
+                event, matcher, "agent", "agent hook runner is not configured",
+            )
+        timeout = int(hook.get("timeout", 30))
+        self._agent_hook_state.depth = 1
+        try:
+            try:
+                completed = self.agent_runner(
+                    agent, prompt, hook_payload, session, source.plugin_root, timeout,
+                )
+            except (TimeoutError, subprocess.TimeoutExpired) as exc:
+                completed = subprocess.CompletedProcess(
+                    args=["agent"], returncode=124, stdout="", stderr=str(exc),
+                )
+            except Exception as exc:
+                completed = subprocess.CompletedProcess(
+                    args=["agent"], returncode=1, stdout="", stderr=str(exc),
+                )
+        finally:
+            self._agent_hook_state.depth = 0
+        result = _make_hook_result(
+            event=event,
+            matcher=matcher,
+            command=command,
+            returncode=completed.returncode,
+            stdout=completed.stdout,
+            stderr=completed.stderr,
+        )
+        if result.returncode != 0:
+            return _fail_closed_handler_result(result)
+        if result.output is None:
+            return _invalid_hook_result(
+                event, matcher, "agent", "agent hook must return a JSON object",
+            )
+        return result
+
+    def _dispatch_async(
+        self, *, event: str, matcher: str, hook: dict[str, Any], hook_type: str,
+        hook_payload: dict[str, Any], payload_text: str, source: HookSource,
+        session: RuntimeSession | None, dry_run: bool,
+    ) -> HookResult:
+        label = f"async:{hook_type or 'unknown'}"
+        if dry_run:
+            return HookResult(event, matcher, label, 0, "", "", skipped=True,
+                              output={"async": True, "status": "DRY_RUN"})
+        if hook_type != "command":
+            message = f"unsupported async hook type: {hook_type or '<missing>'}"
+            return HookResult(event, matcher, label, 1, "", message,
+                              output={"async": True, "status": "UNSUPPORTED"})
+        if self.async_service is None or self.async_launcher is None:
+            message = "async hook service and launcher are required"
+            return HookResult(event, matcher, label, 1, "", message,
+                              output={"async": True, "status": "UNAVAILABLE"})
+
+        command = _expand_plugin_root(str(hook.get("command", "")), source.plugin_root)
+        timeout = int(hook.get("timeout", 10))
+        env = {"CLAUDE_PROJECT_DIR": str(self.project_root)}
+        if session is not None:
+            env["CLAUDE_ENV_FILE"] = str(session.path("hook-env.json"))
+        if source.plugin_root is not None:
+            env["CLAUDE_PLUGIN_ROOT"] = str(source.plugin_root)
+        request = {
+            "handler_type": "command", "command": command, "cwd": str(self.project_root),
+            "stdin": payload_text, "timeout": timeout, "env": env,
+            "source": str(source.path), "plugin_root": str(source.plugin_root) if source.plugin_root else None,
+            "event_payload": hook_payload,
+        }
+        identity = json.dumps(
+            {"event": event, "matcher": matcher, "request": request},
+            ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+        ).encode("utf-8")
+        key = f"async-hook:{hashlib.sha256(identity).hexdigest()}"
+        event_id = str(hook_payload.get("hook_event_id") or hook_payload.get("tool_use_id") or key)
+        correlation_id = str(hook_payload.get("session_id") or event_id)
+        run = self.async_service.dispatch_request(
+            event, event_id=event_id, correlation_id=correlation_id,
+            request=request, idempotency_key=key,
+        )
+        if self.async_service.reserve_launch(run.id):
+            self.async_launcher(run.id)
+        if session is not None:
+            session.event(
+                "hook.async.queued", f"{event} async hook queued", run_id=run.id,
+                matcher=matcher, command=command, source=str(source.path),
+            )
+        return HookResult(
+            event, matcher, f"async:{command}", 0, "", "", output={
+                "async": True, "async_run_id": run.id, "status": run.status,
+            },
+        )
+
     def _build_payload(
         self,
         event: str,
@@ -242,6 +461,7 @@ class HookDispatcher:
             "cwd": str(self.project_root),
             "permission_mode": "default",
             "hook_event_name": event,
+            "hook_event_id": str(payload.get("hook_event_id") or uuid.uuid4().hex),
         }
         common.update(payload)
         if "tool" in common and "tool_name" not in common:
@@ -377,19 +597,22 @@ def _timeout_text(value: Any) -> str:
 
 
 def hook_block_reason(results: Iterable[HookResult], *, assume_yes: bool = False) -> str | None:
-    for result in results:
+    candidates: list[tuple[int, int, str]] = []
+    for index, result in enumerate(results):
         if result.skipped:
             continue
         message = result.system_message or result.stderr.strip() or result.stdout.strip()
         if result.returncode == 2:
-            return message or f"{result.event} hook blocked by exit code 2: {result.command}"
+            candidates.append((3, index, message or f"{result.event} hook blocked by exit code 2: {result.command}"))
         if result.decision in {"block", "blocked", "deny", "denied"}:
-            return message or f"{result.event} hook blocked: {result.command}"
+            candidates.append((3, index, message or f"{result.event} hook blocked: {result.command}"))
         if result.permission_decision in {"deny", "denied"}:
-            return message or f"{result.event} hook denied tool use: {result.command}"
+            candidates.append((3, index, message or f"{result.event} hook denied tool use: {result.command}"))
         if result.permission_decision == "ask" and not assume_yes:
-            return message or f"{result.event} hook requires approval: {result.command}"
-    return None
+            candidates.append((2, index, message or f"{result.event} hook requires approval: {result.command}"))
+    if not candidates:
+        return None
+    return max(candidates, key=lambda item: (item[0], -item[1]))[2]
 
 
 def hook_updated_input(results: Iterable[HookResult]) -> dict[str, Any]:
@@ -446,6 +669,21 @@ def _make_hook_result(
         permission_decision=permission_decision,
         updated_input=updated_input,
     )
+
+
+def _invalid_hook_result(event: str, matcher: str, handler_type: str, message: str) -> HookResult:
+    return HookResult(
+        event=event, matcher=matcher, command=f"invalid:{handler_type}", returncode=1,
+        stdout="", stderr=message, decision="block", system_message=message,
+    )
+
+
+def _fail_closed_handler_result(result: HookResult) -> HookResult:
+    if result.decision is None:
+        result.decision = "block"
+    if not result.system_message:
+        result.system_message = result.stderr.strip() or result.stdout.strip()
+    return result
 
 
 def _parse_hook_output(stdout: str, stderr: str) -> dict[str, Any] | None:

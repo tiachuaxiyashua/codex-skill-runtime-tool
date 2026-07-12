@@ -1165,7 +1165,7 @@ def _effective_session_status(state: object, summary: object, session_dir: Path,
     if active:
         return str(active.get("status") or "running")
     state_status = str(state.get("status") or "").strip() if isinstance(state, dict) else ""
-    if state_status == "waiting_user":
+    if state_status in {"waiting_user", "done", "failed", "cancelled", "blocked", "unknown", "answered"}:
         return state_status
     summary_status = summary.get("status") if isinstance(summary, dict) else ""
     if summary_status:
@@ -1204,6 +1204,10 @@ def _active_skill(state: object, active_job: dict[str, object] | None) -> str:
 
 
 def _active_agents(state: object, active_job: dict[str, object] | None) -> list[dict[str, object]]:
+    if isinstance(state, dict) and isinstance(state.get("current_agents"), list):
+        agents = [dict(item) for item in state["current_agents"] if isinstance(item, dict)]
+        if agents:
+            return agents
     if active_job:
         return [{
             "name": "runtime-job",
@@ -1219,11 +1223,10 @@ def _effective_state_for_ui(state: object, summary: object, session_dir: Path, j
     result["status"] = _effective_session_status(state, summary, session_dir, jobs)
     if active:
         result["current_skill"] = _active_skill(state, active)
-        result["current_agents"] = _active_agents(state, active)
     else:
         if str(state.get("status") or "") in {"starting", "running", "cancel_requested"} if isinstance(state, dict) else False:
             result["stale_status"] = state.get("status")
-        result["current_agents"] = []
+    result["current_agents"] = _active_agents(state, active)
     return result
 
 

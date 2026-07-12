@@ -1,6 +1,10 @@
-# Codex Skill Runtime Web UI
+# Universal Agent Runtime：现有 Web UI
 
-这是通用 Web 控制台，不绑定 CCGS、Godot、美术或音频管线。它读取 runtime 的通用状态文件，并通过 HTTP API 启动、观察、继续、停止任务。
+这是现有 Python runtime 的 Web 控制台。它读取遗留 JSON/JSONL 状态文件，并通过 HTTP API
+启动、观察、继续和停止任务。它不绑定具体 Skill 仓库，但也不代表目标架构中的 provider、
+host adapter、事务状态库或完整连续会话已经实现。
+
+当前目标和完成状态见 `../docs/UNIVERSAL_AGENT_RUNTIME_TARGET_CN.md`。
 
 ## 启动
 
@@ -21,7 +25,7 @@
 如果是在「快捷指令」里的“运行 Shell 脚本”，不要直接填脚本路径，要填：
 
 ```bash
-bash "/Users/sanchuan/Documents/chuanproject/claude_code_game_sutdio/codex_skill_runtime_tool/start-runtime-shortcut-macos.sh"
+bash "$(pwd)/start-runtime-shortcut-macos.sh"
 ```
 
 如果系统仍然提示 `Operation not permitted`，去「系统设置」里给“快捷指令”开启对“文稿/完整磁盘访问”的权限，或者先把脚本复制到一个快捷指令可读取的位置再执行。
@@ -38,7 +42,7 @@ codex_skill_runtime_tool\start-runtime.bat
 codex_skill_runtime_tool\config\skill-runtime.env
 ```
 
-并检查 Codex CLI、Codex API key、Godot 路径，然后启动通用 Web UI。
+并检查当前遗留运行后端所需的 Codex CLI、API 配置和可选外部能力，然后启动 Web UI。
 
 在工程根目录运行：
 
@@ -76,7 +80,8 @@ python -B codex_skill_runtime_tool\runtime-ui.py --runtime-env codex_skill_runti
 SKILL_RUNTIME_SERVICES_JSON={"services":[...]}
 ```
 
-这个设计是为了保持 runtime 通用：runtime 只知道能力端点、服务状态和可选启动命令，不绑定 Stability Matrix、Forge、ComfyUI 或某个游戏项目的安装方式。
+现有 service registry 只记录能力端点、服务状态和可选启动命令，不绑定具体外部服务。
+它将在后续能力健康和 Tool Provider 设计中被替换或迁移。
 
 ## UI 能看到什么
 
@@ -99,6 +104,8 @@ SKILL_RUNTIME_SERVICES_JSON={"services":[...]}
 - 不理解某个游戏、美术、音频 skill 的内部业务流程。
 - 不保存或显示 API key。
 - 不替代 skill 本身的决策，只负责启动、观察、继续和控制 runtime。
+- 不证明已配置的 provider、MCP 或外部服务实际可用；最终产品必须增加握手和健康状态。
+- 不提供不可信内容或开放网络环境的安全边界。
 
 ## 数据来源
 

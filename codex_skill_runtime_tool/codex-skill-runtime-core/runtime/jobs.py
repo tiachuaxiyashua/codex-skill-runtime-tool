@@ -9,6 +9,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from .state.database import StateDatabase
+from .state.legacy import LegacyImportError, LegacyStateMigrator
+from .state.repository import StateRepository
+
 
 TERMINAL_STATES = {"done", "failed", "cancelled", "blocked", "unknown"}
 
@@ -42,6 +46,12 @@ class JobRegistry:
         self.state_root = state_root.expanduser().resolve()
         self.path = self.state_root / "jobs" / "jobs.json"
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.repository = StateRepository(StateDatabase(self.state_root))
+        if self.path.exists() and not self.repository.list_jobs(limit=1):
+            try:
+                LegacyStateMigrator(self.state_root, self.repository).import_jobs(self.path)
+            except (LegacyImportError, OSError):
+                pass
 
     def create(
         self,
@@ -67,10 +77,7 @@ class JobRegistry:
         return record
 
     def upsert(self, record: JobRecord) -> None:
-        jobs = self._load()
-        jobs = [item for item in jobs if item.get("id") != record.id]
-        jobs.insert(0, record.to_dict())
-        self._write(jobs[:1000])
+        self.repository.upsert_job(record.to_dict())
 
     def mark_started(self, job_id: str, *, pid: int) -> dict[str, Any] | None:
         return self.update(job_id, status="running", pid=pid)
@@ -92,45 +99,19 @@ class JobRegistry:
         return self.update(job_id, status="unknown", finished_at=_now())
 
     def update(self, job_id: str, **updates: Any) -> dict[str, Any] | None:
-        jobs = self._load()
-        updated: dict[str, Any] | None = None
-        for item in jobs:
-            if item.get("id") != job_id:
-                continue
-            item.update({key: value for key, value in updates.items() if value is not None})
-            item["updated_at"] = _now()
-            updated = item
-            break
-        if updated is not None:
-            self._write(jobs)
-        return updated
+        return self.repository.update_job(job_id, **updates)
 
     def get(self, job_id: str) -> dict[str, Any] | None:
-        for item in self._load():
-            if item.get("id") == job_id:
-                return item
-        return None
+        return self.repository.get_job(job_id)
 
     def list(self, *, limit: int = 300) -> list[dict[str, Any]]:
-        return self._load()[:limit]
+        return self.repository.list_jobs(limit=limit)
 
     def delete(self, job_id: str) -> bool:
-        jobs = self._load()
-        next_jobs = [item for item in jobs if item.get("id") != job_id]
-        if len(next_jobs) == len(jobs):
-            return False
-        self._write(next_jobs)
-        return True
+        return self.repository.delete_jobs((job_id,)) == 1
 
     def delete_many(self, job_ids: set[str]) -> int:
-        if not job_ids:
-            return 0
-        jobs = self._load()
-        next_jobs = [item for item in jobs if str(item.get("id") or "") not in job_ids]
-        removed = len(jobs) - len(next_jobs)
-        if removed:
-            self._write(next_jobs)
-        return removed
+        return self.repository.delete_jobs(job_ids)
 
     def cancel(self, job_id: str) -> dict[str, Any]:
         record = self.get(job_id)
@@ -148,21 +129,11 @@ class JobRegistry:
         return {"ok": True, "job": updated}
 
     def _load(self) -> list[dict[str, Any]]:
-        if not self.path.exists():
-            return []
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8", errors="replace"))
-        except (OSError, ValueError):
-            return []
-        if isinstance(data, dict):
-            data = data.get("jobs", [])
-        if not isinstance(data, list):
-            return []
-        return [item for item in data if isinstance(item, dict)]
+        return self.repository.list_jobs()
 
     def _write(self, jobs: list[dict[str, Any]]) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps({"jobs": jobs}, ensure_ascii=False, indent=2), encoding="utf-8")
+        for job in jobs:
+            self.repository.upsert_job(job)
 
 
 def _pid_is_running(pid: int) -> bool:

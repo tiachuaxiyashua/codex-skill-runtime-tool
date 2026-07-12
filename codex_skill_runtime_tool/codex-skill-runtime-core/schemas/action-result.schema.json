@@ -164,6 +164,17 @@
           },
           "parameters": {
             "type": "object"
+          },
+          "optional": {
+            "type": "boolean",
+            "default": false
+          },
+          "recovery_key": {
+            "type": "string"
+          },
+          "recovers": {
+            "type": "boolean",
+            "default": false
           }
         },
         "additionalProperties": false

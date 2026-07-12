@@ -182,6 +182,10 @@ def render_markdown_body(*, document: MarkdownDocument, arguments: str, project_
     return _maybe_lean_skill_body(rendered, arguments=arguments)
 
 
+class DynamicContextError(RuntimeError):
+    """A Claude dynamic-context command failed before skill execution."""
+
+
 def _maybe_lean_skill_body(body: str, *, arguments: str) -> str:
     if not _lean_context_enabled():
         return body
@@ -447,7 +451,8 @@ def _render_dynamic_context(body: str, *, project_root: Path, plugin_root: Path 
         completed = _run_dynamic_context_command(command, project_root=project_root, plugin_root=plugin_root)
         if completed.returncode != 0:
             output = (completed.stderr or completed.stdout or "").strip()
-            return f"[DYNAMIC_CONTEXT_ERROR exit={completed.returncode}: {output[:1000]}]"
+            detail = f": {output[:1000]}" if output else ""
+            raise DynamicContextError(f"dynamic context failed exit={completed.returncode}{detail}")
         return (completed.stdout or "").strip()
 
     return pattern.sub(replace, body)

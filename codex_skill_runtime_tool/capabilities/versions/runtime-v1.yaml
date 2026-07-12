@@ -1,0 +1,7 @@
+{
+  "id": "runtime-v1",
+  "owner": "runtime",
+  "stability": "RUNTIME_EXTENSION",
+  "source": "docs/UNIVERSAL_AGENT_RUNTIME_TARGET_CN.md",
+  "last_verified": "2026-07-11"
+}

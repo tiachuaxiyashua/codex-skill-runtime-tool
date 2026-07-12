@@ -1,0 +1,21 @@
+{
+  "context_prompts": [
+    "Turn 0: inspect the repository and preserve the release goal. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "Turn 1: load only the required skill and keep prior decisions. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "Turn 2: execute the first independent checks. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "Turn 3: continue from native conversation state. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "Turn 4: record artifacts and verified evidence. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "Turn 5: run failure injection without resending history. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "Turn 6: resume after restart with the same snapshot. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "Turn 7: compare the semantic result to the baseline. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "Turn 8: run final release gates and doctor. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "Turn 9: return the terminal result and artifact references. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  ],
+  "result": {
+    "status": "ERROR",
+    "error": "fixture failure must remain visible",
+    "path": "dist/report.json",
+    "count": 200,
+    "rows": []
+  }
+}

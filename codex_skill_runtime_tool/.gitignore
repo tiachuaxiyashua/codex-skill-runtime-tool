@@ -4,3 +4,12 @@ config/codex_api_key.txt
 config/*.local.env
 __pycache__/
 *.pyc
+
+# Reproducible build and test output
+codex-skill-runtime-core/build/
+codex-skill-runtime-core/*.egg-info/
+dist/
+dist-*/
+test-results/
+codex-skill-runtime-core/test-results/
+codex-skill-runtime-core/.runtime-test-state/

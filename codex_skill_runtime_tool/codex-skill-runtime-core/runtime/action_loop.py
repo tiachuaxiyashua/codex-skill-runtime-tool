@@ -11,6 +11,8 @@ from .codex_cli import CodexCLI, CodexRunResult
 from .frontmatter import MarkdownDocument
 from .jsonutil import parse_json_response
 from .microcompact import compact_observations
+from .outcomes.model import ExecutionOutcome, OutcomeStatus, ToolObservation
+from .outcomes.reducer import outcome_from_exception, reduce_final_outcome, transition_outcome
 from .prompts import skill_prompt
 from .session import RuntimeSession
 from .session_memory import maybe_update_session_memory, session_memory_context
@@ -19,10 +21,34 @@ from .tool_executor import ToolExecutor, ToolResult
 
 @dataclass
 class ActionLoopResult:
-    status: str
+    outcome: ExecutionOutcome
     final: str
     codex_runs: list[CodexRunResult] = field(default_factory=list)
     tool_results: list[ToolResult] = field(default_factory=list)
+    dry_run: bool = False
+
+    @property
+    def status(self) -> str:
+        if self.dry_run:
+            return "DRY-RUN"
+        if self.outcome.status is OutcomeStatus.SUCCESS:
+            return "FINAL"
+        return self.outcome.status.value
+
+
+def _loop_result(
+    status: OutcomeStatus,
+    final: str,
+    codex_runs: list[CodexRunResult],
+    tool_results: list[ToolResult],
+    *,
+    message: str | None = None,
+    dry_run: bool = False,
+) -> ActionLoopResult:
+    outcome = ExecutionOutcome.running(message=message or final)
+    if not dry_run:
+        outcome = transition_outcome(outcome, status, message=message or final)
+    return ActionLoopResult(outcome, final, codex_runs, tool_results, dry_run=dry_run)
 
 
 class StrictActionLoop:
@@ -39,6 +65,8 @@ class StrictActionLoop:
         reasoning_effort: str | None = None,
         use_output_schema: bool = True,
         allow_plain_text_final: bool = False,
+        label_prefix: str = "strict",
+        timeout_seconds: int | None = None,
     ) -> None:
         self.codex = codex
         self.session = session
@@ -50,6 +78,8 @@ class StrictActionLoop:
         self.reasoning_effort = reasoning_effort
         self.use_output_schema = use_output_schema
         self.allow_plain_text_final = allow_plain_text_final
+        self.label_prefix = label_prefix
+        self.timeout_seconds = timeout_seconds
 
     def run(
         self,
@@ -68,6 +98,7 @@ class StrictActionLoop:
         observations: list[dict[str, Any]] = []
         codex_runs: list[CodexRunResult] = []
         tool_results: list[ToolResult] = []
+        tool_observations: list[ToolObservation] = []
         schema_failed = False
 
         for step in range(1, self.max_steps + 1):
@@ -88,11 +119,12 @@ class StrictActionLoop:
             active_prompt = prompt if output_schema is not None else _raw_json_prompt(prompt)
             run = self.codex.exec_prompt(
                 session=self.session,
-                label=f"strict-step-{step}",
+                label=f"{self.label_prefix}-step-{step}",
                 workdir=self.project_root,
                 prompt=active_prompt,
                 output_schema=output_schema,
                 dry_run=dry_run,
+                timeout_seconds=self.timeout_seconds,
                 stall_timeout_seconds=_schema_stall_timeout_seconds() if output_schema is not None else None,
                 retry_attempts=_schema_retry_attempts() if output_schema is not None else None,
                 retry_backoff_seconds=_schema_retry_backoff_seconds() if output_schema is not None else None,
@@ -113,35 +145,42 @@ class StrictActionLoop:
                 )
                 run = self.codex.exec_prompt(
                     session=self.session,
-                    label=f"strict-step-{step}-json-fallback",
+                    label=f"{self.label_prefix}-step-{step}-json-fallback",
                     workdir=self.project_root,
                     prompt=_raw_json_prompt(prompt),
                     output_schema=None,
                     dry_run=False,
+                    timeout_seconds=self.timeout_seconds,
                     model=self.model,
                     reasoning_effort=self.reasoning_effort,
                 )
             codex_runs.append(run)
             if dry_run:
-                return ActionLoopResult("DRY-RUN", "Strict prompt prepared.", codex_runs, tool_results)
+                return _loop_result(
+                    OutcomeStatus.BLOCKED,
+                    "Strict prompt prepared.",
+                    codex_runs,
+                    tool_results,
+                    dry_run=True,
+                )
             if run.returncode != 0:
                 stderr = run.stderr_path.read_text(encoding="utf-8", errors="replace") if run.stderr_path.exists() else ""
                 if "502 Bad Gateway" in stderr or "upstream_error" in stderr:
-                    return ActionLoopResult(
-                        "BLOCKED",
+                    return _loop_result(
+                        OutcomeStatus.BLOCKED,
                         f"Codex upstream failed during strict step {step}: {stderr[-2000:]}",
                         codex_runs,
                         tool_results,
                     )
-                return ActionLoopResult(
-                    "BLOCKED",
+                return _loop_result(
+                    OutcomeStatus.BLOCKED,
                     f"Codex strict step {step} failed with exit {run.returncode}: {stderr[-2000:]}",
                     codex_runs,
                     tool_results,
                 )
             if not run.last_message.strip():
-                return ActionLoopResult(
-                    "BLOCKED",
+                return _loop_result(
+                    OutcomeStatus.BLOCKED,
                     f"Codex strict step {step} returned no final JSON message.",
                     codex_runs,
                     tool_results,
@@ -159,9 +198,10 @@ class StrictActionLoop:
                         parse_error=str(exc),
                         last_message=str(run.last_message_path),
                     )
-                    return ActionLoopResult("FINAL", final_text, codex_runs, tool_results)
-                return ActionLoopResult(
-                    "BLOCKED",
+                    outcome = reduce_final_outcome(tool_observations, claimed_final=final_text)
+                    return ActionLoopResult(outcome, final_text, codex_runs, tool_results)
+                return _loop_result(
+                    OutcomeStatus.BLOCKED,
                     f"Codex strict step {step} returned invalid JSON: {exc}",
                     codex_runs,
                     tool_results,
@@ -169,19 +209,63 @@ class StrictActionLoop:
             self.session.write_json(f"strict-step-{step}/response.json", response)
             status = str(response.get("status"))
             if status == "final":
-                return ActionLoopResult("FINAL", str(response.get("final", "")), codex_runs, tool_results)
+                final_text = str(response.get("final", ""))
+                outcome = reduce_final_outcome(tool_observations, claimed_final=final_text)
+                return ActionLoopResult(outcome, final_text, codex_runs, tool_results)
             if status == "blocked":
-                return ActionLoopResult("BLOCKED", str(response.get("final") or response.get("summary") or ""), codex_runs, tool_results)
+                return _loop_result(
+                    OutcomeStatus.BLOCKED,
+                    str(response.get("final") or response.get("summary") or ""),
+                    codex_runs,
+                    tool_results,
+                )
             if status != "action_required":
-                return ActionLoopResult("BLOCKED", f"Unknown status: {status}", codex_runs, tool_results)
+                return _loop_result(
+                    OutcomeStatus.BLOCKED,
+                    f"Unknown status: {status}",
+                    codex_runs,
+                    tool_results,
+                )
 
             actions = _normalize_actions(response.get("actions"))
             if not actions:
-                return ActionLoopResult("BLOCKED", "action_required response contained no actions", codex_runs, tool_results)
+                return _loop_result(
+                    OutcomeStatus.BLOCKED,
+                    "action_required response contained no actions",
+                    codex_runs,
+                    tool_results,
+                )
 
             step_observation: dict[str, Any] = {"step": step, "actions": []}
-            for result in self._execute_actions(actions):
+            try:
+                action_results = self._execute_actions(actions)
+            except Exception as exc:
+                outcome = outcome_from_exception(
+                    exc,
+                    message=f"Runtime tool execution failed during strict step {step}: {exc}",
+                )
+                return ActionLoopResult(outcome, "", codex_runs, tool_results)
+            for action_index, (action, result) in enumerate(zip(actions, action_results), start=1):
                 tool_results.append(result)
+                action_data = action if isinstance(action, dict) else {}
+                result_evidence = result.data.get("evidence", ()) if isinstance(result.data, dict) else ()
+                if isinstance(result_evidence, str):
+                    result_evidence = (result_evidence,)
+                elif not isinstance(result_evidence, (list, tuple)):
+                    result_evidence = ()
+                tool_observations.append(
+                    ToolObservation(
+                        step_id=f"step-{step}-action-{action_index}",
+                        tool=result.tool,
+                        status=result.status,
+                        required=not bool(action_data.get("optional", False)),
+                        recovery_key=str(action_data.get("recovery_key") or ""),
+                        recovers=bool(action_data.get("recovers", False)),
+                        summary=result.summary,
+                        evidence=tuple(str(item) for item in result_evidence),
+                        data=result.data,
+                    )
+                )
                 step_observation["actions"].append(
                     {
                         "tool": result.tool,
@@ -192,15 +276,20 @@ class StrictActionLoop:
                 )
                 if result.tool == "ask_user_question" and result.status == "BLOCKED":
                     observations.append(step_observation)
-                    return ActionLoopResult(
-                        "BLOCKED",
+                    return _loop_result(
+                        OutcomeStatus.BLOCKED,
                         _blocked_question_message(result),
                         codex_runs,
                         tool_results,
                     )
             observations.append(step_observation)
 
-        return ActionLoopResult("BLOCKED", f"Maximum strict action steps reached: {self.max_steps}", codex_runs, tool_results)
+        return _loop_result(
+            OutcomeStatus.BLOCKED,
+            f"Maximum strict action steps reached: {self.max_steps}",
+            codex_runs,
+            tool_results,
+        )
 
     def _execute_actions(self, actions: list[Any]) -> list[ToolResult]:
         if len(actions) > 1 and all(isinstance(action, dict) and _action_tool_name(action) in {"task", "agent"} for action in actions):
@@ -336,6 +425,8 @@ Core tools:
 - ask_user_question: parameters `question`, optional `options`, optional `default`
 
 Return `status: action_required` with actions when you need runtime work.
+Actions are required by default. Set `optional: true` only when failure may produce a DEGRADED final.
+To recover a failed action, give both actions the same non-empty `recovery_key` and set `recovers: true` on the verified recovery action.
 Return `status: final` only when the workflow has enough evidence to stop.
 Return `status: blocked` when required user input or missing prerequisites prevent progress.
 
@@ -384,6 +475,8 @@ Available tools:
 - bridge/voice/ide/web_fetch/web_search/web_browser/mcp/mcp_auth/list_mcp_resources/read_mcp_resource/mcp_elicitation: external capability tools
 
 Return `status: action_required` with actions when you need runtime work.
+Actions are required by default. Set `optional: true` only when failure may produce a DEGRADED final.
+To recover a failed action, give both actions the same non-empty `recovery_key` and set `recovers: true` on the verified recovery action.
 Return `status: final` only when the workflow has enough evidence to stop.
 Return `status: blocked` when required user input or missing prerequisites prevent progress."""
 

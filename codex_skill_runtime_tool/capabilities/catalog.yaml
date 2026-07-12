@@ -1,0 +1,6117 @@
+{
+  "schema_version": 1,
+  "generated_from": "claude-codex-mechanism-map.html",
+  "version_profiles": [
+    {
+      "id": "runtime-v1",
+      "owner": "runtime",
+      "stability": "RUNTIME_EXTENSION",
+      "source": "docs/UNIVERSAL_AGENT_RUNTIME_TARGET_CN.md",
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "universal-phase1",
+      "owner": "multiple",
+      "stability": "OBSERVED",
+      "source": "docs/UNIVERSAL_AGENT_RUNTIME_TARGET_CN.md",
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "claude-code-2.1.177",
+      "owner": "anthropic",
+      "stability": "OBSERVED",
+      "source": "local:claude --version and sdk-tools.d.ts",
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "codex-0.142.4-stable",
+      "owner": "openai",
+      "stability": "OBSERVED",
+      "source": "local:codex app-server generate-json-schema",
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "codex-0.142.4-experimental",
+      "owner": "openai",
+      "stability": "EXPERIMENTAL",
+      "source": "local:codex app-server generate-json-schema --experimental",
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "mcp-2025-03-26",
+      "owner": "model-context-protocol",
+      "stability": "STABLE",
+      "source": "MCP negotiated protocol baseline",
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "mcp-2025-11-25",
+      "owner": "model-context-protocol",
+      "stability": "STABLE",
+      "source": "local:@modelcontextprotocol/sdk",
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "deepseek-phase2-baseline",
+      "owner": "deepseek",
+      "stability": "OBSERVED",
+      "source": "phase-2 version freeze required",
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "glm-phase2-baseline",
+      "owner": "zhipu",
+      "stability": "OBSERVED",
+      "source": "phase-2 version freeze required",
+      "last_verified": "2026-07-11"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "KRN-01",
+      "domain": "统一内核",
+      "name": "版本化 Runtime IR",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#KRN-01"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-01"
+      ],
+      "dependencies": [],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "定义 ComponentSource、WorkflowSpec、AgentSpec、PluginSpec、HookSpec、ToolSpec、ModelCapabilities、Session、RuntimeEvent、ExecutionOutcome。",
+      "acceptance": "JSON Schema round-trip；未知扩展不丢失；schema migration 测试。",
+      "tests": [
+        "unit:test_ir_roundtrip"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-b-runtime-ir-adapter-ports"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "KRN-02",
+      "domain": "统一内核",
+      "name": "来源与作用域追踪",
+      "kind": "runtime-core",
+      "vendor": "multiple",
+      "surface": "Claude + Codex + Runtime",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#KRN-02"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-01"
+      ],
+      "dependencies": [],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "每个字段保留来源文件、格式、版本、scope、优先级和启用状态。",
+      "acceptance": "同字段多来源 golden 可解释最终值；诊断可定位文件。",
+      "tests": [
+        "unit:test_ir_roundtrip",
+        "unit:test_ir_merge"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-b-runtime-ir-adapter-ports"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "KRN-03",
+      "domain": "统一内核",
+      "name": "确定性声明合并",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "混合组件",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#KRN-03"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-01"
+      ],
+      "dependencies": [],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "互补能力取并集；canonical identity 去重；发现顺序不影响结果。",
+      "acceptance": "property-based 顺序测试；重复 Hook/MCP 不重复执行。",
+      "tests": [
+        "unit:test_ir_merge"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-b-runtime-ir-adapter-ports"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "KRN-04",
+      "domain": "统一内核",
+      "name": "冲突和未知能力诊断",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "混合组件",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#KRN-04"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-01"
+      ],
+      "dependencies": [],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "不可合并字段显式报冲突；未知字段保留并给出支持状态。",
+      "acceptance": "冲突 fixture 稳定；不存在静默 first-wins。",
+      "tests": [
+        "unit:test_ir_merge"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-b-runtime-ir-adapter-ports"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "KRN-05",
+      "domain": "统一内核",
+      "name": "能力协商与执行计划",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "Provider + Host + Tool",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#KRN-05"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-01"
+      ],
+      "dependencies": [],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "根据 Skill requirement、宿主原生能力和 provider 能力生成可观察计划。",
+      "acceptance": "调用前识别缺失；NATIVE/RUNTIME/DEGRADED 路径有 golden。",
+      "tests": [
+        "contract:mixed-component:conflict-plan-snapshot",
+        "contract:provider:capability-preserving-router",
+        "tests.contract.test_mixed_component.MixedComponentTests.test_execution_plan_distinguishes_required_and_optional_capability_paths"
+      ],
+      "evidence": [
+        "openspec-change:p1-1-claude-codex-format-adapters",
+        "openspec-change:p1-5-phase-one-closure-audit",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "KRN-06",
+      "domain": "统一内核",
+      "name": "版本化事件模型",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#KRN-06"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-01"
+      ],
+      "dependencies": [],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "所有 turn、tool、hook、agent、workflow、channel、monitor 事件可排序、持久化和重放。",
+      "acceptance": "事件 schema、顺序、重复投递和 replay 测试。",
+      "tests": [
+        "tests.integration.test_state_replay.StateReplayTests.test_replay_rebuilds_same_observable_hash_without_external_side_effects",
+        "tests.integration.test_state_recovery.StateRecoveryTests.test_twenty_sessions_append_ordered_idempotent_events_concurrently"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "KRN-07",
+      "domain": "统一内核",
+      "name": "Artifact 与 Evidence Ledger",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#KRN-07"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-01"
+      ],
+      "dependencies": [],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "产物、工具结果、Gate 证据使用稳定 ID、hash、类型和 provenance。",
+      "acceptance": "断线恢复后证据仍可引用；篡改/缺失可诊断。",
+      "tests": [
+        "tests.integration.test_state_recovery.StateRecoveryTests.test_concurrent_blob_put_deduplicates_and_detects_corruption",
+        "tests.integration.test_state_recovery.StateRecoveryTests.test_blob_artifact_references_are_idempotent_and_counted",
+        "tests.integration.test_state_replay.StateReplayTests.test_replay_rebuilds_same_observable_hash_without_external_side_effects",
+        "tests.integration.test_state_replay.StateReplayTests.test_failed_replay_removes_partial_target_and_restores_blob_references"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "KRN-08",
+      "domain": "统一内核",
+      "name": "扩展注册机制",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "未来厂商",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#KRN-08"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-01"
+      ],
+      "dependencies": [],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "新 format/provider/host/tool adapter 通过注册表接入，不修改内核状态机。",
+      "acceptance": "测试 adapter 插件加载；架构依赖测试禁止反向耦合。",
+      "tests": [
+        "unit:test_adapter_ports",
+        "unit:test_architecture_dependencies"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-b-runtime-ir-adapter-ports"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "FMT-01",
+      "domain": "格式兼容",
+      "name": "持久指令",
+      "kind": "format",
+      "vendor": "anthropic",
+      "surface": "CLAUDE.md + AGENTS.md",
+      "spec_version": "claude-code-2.1.177",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-01"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-03"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "实现 user/project/managed/plugin 和目录层级作用域、优先级、provenance。",
+      "acceptance": "与目标 CLI 的加载结果差分；嵌套路径 fixture 全绿。",
+      "tests": [
+        "tests.differential.test_claude_format.ClaudeFormatAdapterTests.test_nested_claude_instructions_compile_with_hierarchical_scope",
+        "tests.differential.test_codex_format.CodexFormatAdapterTests.test_versioned_fixture_matches_normalized_golden"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "FMT-02",
+      "domain": "格式兼容",
+      "name": "Skill 发现与 SKILL.md",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-02"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "支持多 root、nested、supporting files、scripts、references、assets、调用策略。",
+      "acceptance": "公开 fixture 与真实 CLI 差分；同名冲突不得静默。",
+      "tests": [
+        "codex-skill-runtime-core/tests/differential/test_claude_format.py",
+        "codex-skill-runtime-core/tests/differential/test_codex_format.py",
+        "codex-skill-runtime-core/tests/contract/test_mixed_component.py"
+      ],
+      "evidence": [
+        "openspec/changes/p1-1-claude-codex-format-adapters/evidence.md"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "FMT-03",
+      "domain": "格式兼容",
+      "name": "Skill frontmatter 与 interface",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Claude + Codex agents/openai.yaml",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-03"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-03"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "目标版本公开字段逐项解析；Codex interface、policy、dependencies、scope、enable 纳入 IR。",
+      "acceptance": "冻结字段表 100% 有状态；unknown round-trip。",
+      "tests": [
+        "codex-skill-runtime-core/tests/differential/test_claude_format.py",
+        "codex-skill-runtime-core/tests/differential/test_codex_format.py"
+      ],
+      "evidence": [
+        "openspec/changes/p1-1-claude-codex-format-adapters/evidence.md"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "FMT-04",
+      "domain": "格式兼容",
+      "name": "Commands 与 MCP prompts",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-04"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "显式命令、参数替换、prompt 暴露、namespace 和可见性编译为 WorkflowSpec。",
+      "acceptance": "命令调用 golden；参数/缺参/冲突测试。",
+      "tests": [
+        "tests.contract.test_command_conformance.CommandConformanceTests.test_quoted_indexed_and_missing_arguments_are_deterministic",
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_resource_prompt_and_template_lists_follow_all_pages"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "FMT-05",
+      "domain": "格式兼容",
+      "name": "Agent 定义",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Claude agents + Codex agents",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-05"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-03"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "模型、工具、Skills、memory、MCP、background、worktree 和权限元数据进入 AgentSpec。",
+      "acceptance": "公开 agent fixture 差分；unsupported 字段显式降级。",
+      "tests": [
+        "tests.differential.test_claude_format.ClaudeFormatAdapterTests.test_complete_observed_fixture_compiles_with_field_coverage",
+        "tests.differential.test_codex_format.CodexFormatAdapterTests.test_codex_fixture_compiles_interfaces_config_plugin_and_unknown_fields"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "FMT-06",
+      "domain": "格式兼容",
+      "name": "路径局部规则",
+      "kind": "format",
+      "vendor": "anthropic",
+      "surface": "Claude rules + AGENTS scope",
+      "spec_version": "claude-code-2.1.177",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-06"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "按文件/目录计算有效指令集，保留覆盖原因。",
+      "acceptance": "跨目录操作 effective-context 差分。",
+      "tests": [
+        "tests.differential.test_claude_format.ClaudeFormatAdapterTests.test_nested_claude_instructions_compile_with_hierarchical_scope"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "FMT-07",
+      "domain": "格式兼容",
+      "name": "参数与动态上下文",
+      "kind": "format",
+      "vendor": "anthropic",
+      "surface": "Claude",
+      "spec_version": "claude-code-2.1.177",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-07"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-03"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "支持公开参数替换、动态命令上下文和 context:fork；执行时机进入合同。",
+      "acceptance": "真实 Claude 黑盒差分；执行错误不能伪装加载成功。",
+      "tests": [
+        "tests.differential.test_claude_dynamic_context_live.ClaudeDynamicContextLiveTests.test_dynamic_context_executes_on_invocation_and_exposes_command_failure"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "FMT-08",
+      "domain": "格式兼容",
+      "name": "Claude Plugin manifest",
+      "kind": "format",
+      "vendor": "anthropic",
+      "surface": "Claude",
+      "spec_version": "claude-code-2.1.177",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-08"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "解析 Skill、Agent、Hook、MCP、LSP、Monitor、Bin、Settings、版本和命名空间。",
+      "acceptance": "官方/公开 plugin fixtures 通过；组件 enable 状态一致。",
+      "tests": [
+        "tests.differential.test_claude_format.ClaudeFormatAdapterTests.test_versioned_plugin_fixture_passes_local_claude_strict_validation",
+        "tests.differential.test_claude_format.ClaudeFormatAdapterTests.test_missing_plugin_component_reference_is_diagnostic"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "FMT-09",
+      "domain": "格式兼容",
+      "name": "Codex Plugin manifest",
+      "kind": "format",
+      "vendor": "openai",
+      "surface": "Codex",
+      "spec_version": "codex-0.142.4-stable",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-09"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-03"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "解析 .codex-plugin、interface、skills、hooks、MCP、apps、依赖和元数据。",
+      "acceptance": "与 app-server plugin 状态和 schema 差分。",
+      "tests": [
+        "tests.differential.test_codex_format.CodexFormatAdapterTests.test_app_server_discovers_versioned_skill_with_equivalent_interface",
+        "tests.differential.test_codex_format.CodexFormatAdapterTests.test_plugin_hook_apps_and_profile_config_remain_observable"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "FMT-10",
+      "domain": "格式兼容",
+      "name": "Plugin 生命周期",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-10"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "安装、启停、依赖、升级、卸载、auth/app 授权状态可诊断。",
+      "acceptance": "install/upgrade/rollback/uninstall 集成测试。",
+      "tests": [
+        "tests.integration.test_plugin_package_materialization",
+        "tests.integration.test_plugin_and_async_hook_services.PluginAndAsyncHookServiceTests.test_plugin_upgrade_rollback_and_authorization_survive_restart",
+        "tests.e2e.test_plugin_cli_lifecycle"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-6-phase-one-gap-closure/evidence.md",
+        "file:openspec/changes/p1-7-production-plugin-async-hook/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "FMT-11",
+      "domain": "格式兼容",
+      "name": "Marketplace 与分发元数据",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-11"
+      },
+      "requirement": "ECOSYSTEM_OPTIONAL",
+      "phase": "三期生态",
+      "milestone": "P3",
+      "targets": [
+        "P3-01"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "MISSING",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "支持查询、版本约束、来源锁定、共享和更新策略。",
+      "acceptance": "至少两类 registry fixture；离线锁定和升级回滚。",
+      "tests": [],
+      "evidence": [],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "FMT-12",
+      "domain": "格式兼容",
+      "name": "Hook 声明格式",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-12"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "matcher、handler、timeout、async、decision、exit code、hash/trust/provenance 完整编译。",
+      "acceptance": "目标版本 Hook schema 字段 100% 有状态。",
+      "tests": [
+        "tests.differential.test_claude_format.ClaudeFormatAdapterTests.test_version_inventory_has_one_status_for_every_known_field",
+        "tests.differential.test_codex_format.CodexFormatAdapterTests.test_version_inventory_has_one_status_for_every_known_field"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "FMT-13",
+      "domain": "格式兼容",
+      "name": "MCP 配置格式",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-13"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-03"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "stdio/HTTP/SSE/WS、env、headers、OAuth、helper、scope 和 enable 状态。",
+      "acceptance": "双方配置 fixture 与 live handshake 差分。",
+      "tests": [
+        "tests.differential.test_claude_format.ClaudeFormatAdapterTests.test_goal_hook_decision_and_mcp_helper_metadata_are_compiled",
+        "tests.differential.test_codex_format.CodexFormatAdapterTests.test_codex_fixture_compiles_interfaces_config_plugin_and_unknown_fields",
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_stateful_session_supports_bidirectional_protocol_families"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "FMT-14",
+      "domain": "格式兼容",
+      "name": "Dynamic Workflow 声明",
+      "kind": "format",
+      "vendor": "anthropic",
+      "surface": "Claude .claude/workflows",
+      "spec_version": "claude-code-2.1.177",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-14"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "解析 workflow 文件、agent/parallel/pipeline/phase、scriptPath、cache、async、resumeFromRunId。",
+      "acceptance": "真实 Claude workflow fixture 与运行 trace 差分。",
+      "tests": [
+        "tests.differential.test_claude_format",
+        "tests.integration.orchestration.test_orchestration",
+        "tests.differential.test_claude_workflow_live.ClaudeWorkflowLiveTests.test_named_javascript_workflow_is_discovered_and_runs"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-6-phase-one-gap-closure/evidence.md",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "FMT-15",
+      "domain": "格式兼容",
+      "name": "Monitor 声明",
+      "kind": "format",
+      "vendor": "anthropic",
+      "surface": "Claude Plugin Monitor",
+      "spec_version": "claude-code-2.1.177",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-15"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-03"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "解析命令、timeout、persistent 和事件映射；不是只读取 session 状态。",
+      "acceptance": "逐行 stdout 事件、超时、TaskStop、session stop 测试。",
+      "tests": [
+        "tests.integration.orchestration.test_background.BackgroundTests.test_real_monitor_persists_each_line_and_stops",
+        "tests.integration.orchestration.test_background.BackgroundTests.test_monitor_timeout_closes_once_and_restart_preserves_terminal",
+        "legacy:selftest-monitor-task-stop-session-stop"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-6-phase-one-gap-closure/evidence.md",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "FMT-16",
+      "domain": "格式兼容",
+      "name": "Channels 与 Automation 声明",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Claude Channels + Codex Automations",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-16"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期参考实现",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "把 push channel、thread heartbeat、schedule/automation 分别编译为 ChannelSpec/AutomationSpec。",
+      "acceptance": "至少一种 Channel 和一种 Automation 真实 E2E。",
+      "tests": [
+        "tests.differential.test_claude_format",
+        "tests.integration.orchestration.test_background",
+        "tests.e2e.test_claude_channel_reference_live.ClaudeChannelReferenceLiveTests.test_official_fakechat_pushes_into_runtime_and_accepts_reply",
+        "tests.e2e.test_local_phase_exit_backends.LocalPhaseExitBackendTests.test_bg06_scheduler_triggers_workflow_forbids_overlap_and_recovers_missed_run"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-6-phase-one-gap-closure/evidence.md",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "FMT-17",
+      "domain": "格式兼容",
+      "name": "Config/Profile/Requirements",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-17"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-03"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "解析 user/project/managed 配置、profile、requirements、feature flags 和有效来源，保留未知扩展。",
+      "acceptance": "与目标 CLI effective config 差分；版本冲突和缺失 requirement 可诊断。",
+      "tests": [
+        "tests.differential.test_codex_format.CodexFormatAdapterTests.test_codex_fixture_compiles_interfaces_config_plugin_and_unknown_fields",
+        "tests.differential.test_codex_format.CodexFormatAdapterTests.test_missing_plugin_reference_and_disabled_input_are_observable"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "FMT-18",
+      "domain": "格式兼容",
+      "name": "Plugin Apps/Connectors/Interface",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Codex Apps + Claude integrations",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#FMT-18"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "解析 app/interface/connector 元数据、授权状态、UI resource 和工具绑定，不与 Skill 指令混为一体。",
+      "acceptance": "至少一个 Codex App/plugin fixture 和授权生命周期 E2E。",
+      "tests": [
+        "tests.differential.test_codex_format.CodexFormatAdapterTests.test_plugin_hook_apps_and_profile_config_remain_observable",
+        "tests.contract.mcp.test_mcp_apps",
+        "tests.integration.test_plugin_and_async_hook_services",
+        "tests.differential.test_codex_host_lifecycle.CodexHostLifecycleDifferentialTests.test_real_app_server_plugin_metadata_and_authorization_lifecycle"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-6-phase-one-gap-closure/evidence.md",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HOK-01",
+      "domain": "Hooks",
+      "name": "生命周期事件覆盖",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HOK-01"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02",
+        "P1-03"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "建立双方版本化事件矩阵，映射到 canonical event，保留 vendor extension。",
+      "acceptance": "所有公开事件有 SUPPORTED/DEGRADED/UNSUPPORTED 状态。",
+      "tests": [
+        "tests.differential.test_claude_format.ClaudeFormatAdapterTests.test_hook_events_have_canonical_and_vendor_extension_identity",
+        "tests.differential.test_claude_format.ClaudeFormatAdapterTests.test_version_inventory_has_one_status_for_every_known_field"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HOK-02",
+      "domain": "Hooks",
+      "name": "匹配、顺序和作用域",
+      "kind": "format",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HOK-02"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02",
+        "P1-03"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "确定 handler 匹配、优先级、串并行、嵌套 agent/plugin 作用域。",
+      "acceptance": "顺序和短路差分；同 hook 去重。",
+      "tests": [
+        "tests.contract.test_hook_conformance.HookConformanceTests.test_matcher_order_scope_and_decision_short_circuit_are_deterministic",
+        "tests.contract.test_hook_conformance.HookConformanceTests.test_duplicate_hook_identity_executes_once"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HOK-03",
+      "domain": "Hooks",
+      "name": "Command/Prompt/Agent handlers",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HOK-03"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02",
+        "P1-03"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "三类 handler 使用统一输入输出和可观察执行记录。",
+      "acceptance": "handler 成功、失败、超时、结构错误测试。",
+      "tests": [
+        "tests.contract.test_hook_conformance.HookConformanceTests.test_agent_handler_rejects_non_json_success_output",
+        "tests.contract.test_hook_conformance.HookConformanceTests.test_agent_handler_success_failure_timeout_and_invalid_shape_are_normalized",
+        "tests.contract.test_hook_conformance.HookConformanceTests.test_command_prompt_and_skill_handlers_preserve_outcomes",
+        "tests.integration.test_unified_runtime_path.UnifiedRuntimePathTests.test_agent_hook_runner_uses_isolated_agent_task_and_preserves_timeout"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HOK-04",
+      "domain": "Hooks",
+      "name": "决策与退出码语义",
+      "kind": "format",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HOK-04"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02",
+        "P1-03"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "BLOCK/ALLOW/ASK/CONTINUE 及退出码必须改变结构化控制流。",
+      "acceptance": "黑盒差分；冲突决策与 fail-closed 测试。",
+      "tests": [
+        "tests.contract.test_hook_conformance.HookConformanceTests.test_agent_handler_rejects_unsupported_events_and_does_not_reenter",
+        "tests.contract.test_hook_conformance.HookConformanceTests.test_block_decision_wins_over_earlier_ask_and_allow",
+        "tests.contract.test_hook_conformance.HookConformanceTests.test_malformed_and_unknown_handlers_fail_closed",
+        "tests.contract.test_hook_conformance.HookConformanceTests.test_prompt_handler_rejects_events_unsupported_by_claude"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HOK-05",
+      "domain": "Hooks",
+      "name": "异步 Hook",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HOK-05"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02",
+        "P1-03"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "异步任务持久化、可取消、可恢复，并把结果关联原事件。",
+      "acceptance": "进程重启和重复通知不丢失、不重复终态。",
+      "tests": [
+        "tests.integration.test_async_hook_dispatcher",
+        "tests.integration.test_plugin_and_async_hook_services.PluginAndAsyncHookServiceTests.test_async_hook_is_idempotent_recoverable_and_cancel_wins"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-6-phase-one-gap-closure/evidence.md",
+        "file:openspec/changes/p1-7-production-plugin-async-hook/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HOK-06",
+      "domain": "Hooks",
+      "name": "Compaction 前后生命周期",
+      "kind": "format",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HOK-06"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.1",
+      "targets": [
+        "P1-02",
+        "P1-03"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "压缩前固化目标、任务、artifact；压缩后恢复有效上下文。",
+      "acceptance": "pre/post compact payload 差分与连续性测试。",
+      "tests": [
+        "tests.differential.test_claude_compaction_live.ClaudeCompactionLiveTests.test_manual_compaction_emits_pre_post_payload_and_preserves_session"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-01",
+      "domain": "MCP",
+      "name": "Transport 与初始化",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-01"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "stdio、Streamable HTTP、SSE 和适用 WS 的初始化、版本协商和 capability exchange。",
+      "acceptance": "MCP conformance servers；握手失败显示不可用。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_stateful_session_supports_bidirectional_protocol_families",
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_incompatible_protocol_is_rejected_and_handler_errors_are_correlated"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-02",
+      "domain": "MCP",
+      "name": "Tools list/call/change",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-02"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "工具发现、分页、调用、schema、list_changed 和错误映射。",
+      "acceptance": "协议 fixture、动态增删和错误注入测试。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_paginated_lists_preserve_metadata_and_change_notifications",
+        "tests.contract.tools.test_tool_provider.ToolProviderTests.test_runtime_and_mcp_facades_share_registry_contract"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-03",
+      "domain": "MCP",
+      "name": "Resources 与 templates",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-03"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "resources/list/read/subscribe、templates、change notification 和内容类型。",
+      "acceptance": "分页、订阅更新、二进制/文本内容测试。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_resource_prompt_and_template_lists_follow_all_pages",
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_stateful_session_supports_bidirectional_protocol_families"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-04",
+      "domain": "MCP",
+      "name": "Prompts",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-04"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "prompts/list/get、参数 schema、change notification 和 host command 暴露。",
+      "acceptance": "协议 conformance 与命令映射测试。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_stateful_session_supports_bidirectional_protocol_families",
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_resource_prompt_and_template_lists_follow_all_pages"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-05",
+      "domain": "MCP",
+      "name": "Elicitation",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-05"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "服务器提问映射为可持久化 human input，回答后恢复原调用。",
+      "acceptance": "重启、拒绝、取消、schema validation E2E。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_elicitation_accept_content_is_validated_against_requested_schema",
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_sampling_usage_and_elicitation_reject_cancel_round_trip"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-06",
+      "domain": "MCP",
+      "name": "Sampling",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-06"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "MCP server 的 sampling 请求经 capability/policy 路由到 provider。",
+      "acceptance": "嵌套调用、取消、token usage、递归上限测试。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_stateful_session_supports_bidirectional_protocol_families",
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_sampling_usage_and_elicitation_reject_cancel_round_trip",
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_server_request_recursion_limit_returns_correlated_error"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md",
+        "openspec-change:p1-3-mcp-tools-orchestration-background"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-07",
+      "domain": "MCP",
+      "name": "Roots",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-07"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "对 server 暴露动态 workspace roots 和变更通知。",
+      "acceptance": "多 root、root change、不可用 root 测试。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_stateful_session_supports_bidirectional_protocol_families"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md",
+        "openspec-change:p1-3-mcp-tools-orchestration-background"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-08",
+      "domain": "MCP",
+      "name": "Completion",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-08"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "实现 prompt/resource 参数 completion 协议。",
+      "acceptance": "官方 conformance 与分页测试。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_stateful_session_supports_bidirectional_protocol_families",
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_resource_prompt_and_template_lists_follow_all_pages"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md",
+        "openspec-change:p1-3-mcp-tools-orchestration-background"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-09",
+      "domain": "MCP",
+      "name": "Progress 与取消",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-09"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "progress token、notifications/cancelled 和 runtime cancel 双向传播。",
+      "acceptance": "长调用进度、取消 race、断线恢复。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_long_call_progress_cancel_race_returns_one_cancelled_result",
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_supervisor_restarts_process_only_for_idempotent_request"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-10",
+      "domain": "MCP",
+      "name": "Logging 与 notifications",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-10"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "logging level、message、server notification 进入事件账本并支持背压。",
+      "acceptance": "噪声限流、顺序、重连后不重复。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_notifications_are_bounded_and_cancel_is_sent",
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_paginated_lists_preserve_metadata_and_change_notifications"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md",
+        "openspec-change:p1-3-mcp-tools-orchestration-background"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-11",
+      "domain": "MCP",
+      "name": "健康、重连与进程监督",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-11"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "握手健康、退避重连、stdio 子进程生命周期和能力变更。",
+      "acceptance": "kill server、重启、指数退避、状态 UI 测试。",
+      "tests": [
+        "contract:mcp:test_supervisor_restarts_process_only_for_idempotent_request",
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_close_terminates_owned_stdio_process_tree_without_hanging"
+      ],
+      "evidence": [
+        "openspec-change:p1-3-mcp-tools-orchestration-background",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "MCP-12",
+      "domain": "MCP",
+      "name": "认证与授权状态",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP OAuth/helpers",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-12"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "OAuth、header helper、authCommand 的状态和错误进入 compatibility report。",
+      "acceptance": "缺凭据/过期/刷新/用户拒绝测试。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_oauth.McpOAuthTests.test_missing_expired_refresh_and_rejected_authorization_are_explicit"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-13",
+      "domain": "MCP",
+      "name": "Runtime 作为 MCP Server",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "Codex + Claude host",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-13"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期反向调用",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "暴露 discover/compatibility/start/continue/answer/events/cancel/artifacts。",
+      "acceptance": "真实 Codex App 和 Claude Code 双向 E2E。",
+      "tests": [
+        "e2e:test_runtime_mcp_bridge",
+        "tests.differential.test_claude_runtime_reverse_invocation_live.ClaudeRuntimeReverseInvocationLiveTests.test_claude_thread_calls_runtime_discover_and_receives_components",
+        "tests.differential.test_codex_host_lifecycle.CodexHostLifecycleDifferentialTests.test_real_app_server_calls_runtime_mcp_in_thread",
+        "tests.differential.test_codex_host_lifecycle.CodexHostLifecycleDifferentialTests.test_codex_model_selects_runtime_mcp_and_runs_mixed_skill"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-14",
+      "domain": "MCP",
+      "name": "递归路由防护",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "Runtime MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-14"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期反向调用",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "携带 routing lineage、最大深度和 loop detection，避免 runtime 自调用。",
+      "acceptance": "直接/间接循环 fixture 必须快速失败。",
+      "tests": [
+        "e2e:test_runtime_mcp_bridge"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "MCP-15",
+      "domain": "MCP",
+      "name": "长任务与任务状态",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP 长运行操作",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-15"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "将协议版本支持的 task/long-running operation、poll、result、cancel 和 expiry 映射到 runtime job。",
+      "acceptance": "异步完成、轮询、取消、过期、server restart conformance。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_task_ledger_commits_exactly_one_terminal_state_under_race",
+        "tests.e2e.test_runtime_mcp_bridge.RuntimeMcpBridgeTests.test_durable_background_operation_is_replayed_after_expired_owner"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md",
+        "openspec-change:p1-3-mcp-tools-orchestration-background",
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-16",
+      "domain": "MCP",
+      "name": "Annotations/Icons/Metadata",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-16"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "保留 tool/resource/prompt annotations、title、icon、audience、priority 和 side-effect hints，未知元数据不丢失。",
+      "acceptance": "元数据 round-trip；host UI/compatibility report 可观察。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_paginated_lists_preserve_metadata_and_change_notifications",
+        "tests.contract.mcp.test_mcp_apps.McpAppsTests.test_ui_and_headless_projection_preserve_tool_outcome"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md",
+        "openspec-change:p1-3-mcp-tools-orchestration-background"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-17",
+      "domain": "MCP",
+      "name": "Client/Server Instructions",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-17"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "保留 clientInfo/serverInfo、instructions 和 capability extension，进入组件快照与上下文预算。",
+      "acceptance": "初始化差分；instructions 变更和未知 extension 测试。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_stateful_session_supports_bidirectional_protocol_families",
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_paginated_lists_preserve_metadata_and_change_notifications"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md",
+        "openspec-change:p1-3-mcp-tools-orchestration-background"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "MCP-18",
+      "domain": "MCP",
+      "name": "MCP Apps/UI Resources",
+      "kind": "protocol",
+      "vendor": "model-context-protocol",
+      "surface": "MCP Apps + Codex Apps",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#MCP-18"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期参考实现",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "支持 UI resource、tool-to-view binding、消息桥和 artifact 引用；无 UI host 时可降级为工具。",
+      "acceptance": "至少一个交互 UI resource E2E 和 headless fallback。",
+      "tests": [
+        "tests.contract.mcp.test_mcp_apps.McpAppsTests.test_ui_and_headless_projection_preserve_tool_outcome",
+        "tests.e2e.test_local_phase_exit_backends.LocalPhaseExitBackendTests.test_mcp18_interactive_ui_resource_round_trip"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-6-phase-one-gap-closure/evidence.md",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRV-01",
+      "domain": "模型 Provider",
+      "name": "厂商中立 Provider API",
+      "kind": "provider",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-01"
+      },
+      "requirement": "PROVIDER_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-05"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "capabilities、create/resume turn、stream、tool、structured output、usage、cancel、retry、errors。",
+      "acceptance": "provider contract kit 可被 fake adapter 完整实现。",
+      "tests": [
+        "contract:provider:provider-contract-kit",
+        "contract:provider:native-provider-record-replay"
+      ],
+      "evidence": [
+        "openspec-change:p1-2-provider-host-continuous-sessions"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRV-02",
+      "domain": "模型 Provider",
+      "name": "OpenAI 原生 Adapter",
+      "kind": "provider",
+      "vendor": "openai",
+      "surface": "OpenAI Responses",
+      "spec_version": "codex-0.142.4-stable",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-02"
+      },
+      "requirement": "PROVIDER_REQUIRED",
+      "phase": "一期 OpenAI/Anthropic",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-05"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "NATIVE_PASS_THROUGH",
+      "execution_modes": [
+        "native",
+        "degraded"
+      ],
+      "contract": "直接使用原生 API 和状态能力，不只封装 codex exec。",
+      "acceptance": "record/replay + live smoke；工具、流、取消、usage。",
+      "tests": [
+        "tests.contract.providers.test_native_providers.NativeProviderTests",
+        "tests.contract.providers.test_provider_contract.ProviderContractTests",
+        "tests.contract.providers.test_http_transport.HttpTransportTests",
+        "tests.release.test_live_provider_qualification.LiveProviderQualificationTests"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PRV-03",
+      "domain": "模型 Provider",
+      "name": "Anthropic 原生 Adapter",
+      "kind": "provider",
+      "vendor": "anthropic",
+      "surface": "Anthropic Messages",
+      "spec_version": "claude-code-2.1.177",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-03"
+      },
+      "requirement": "PROVIDER_REQUIRED",
+      "phase": "一期 OpenAI/Anthropic",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-05"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "PARTIAL",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "支持原生 stream、tool use、prompt caching 和扩展字段。",
+      "acceptance": "record/replay + live Claude model smoke。",
+      "tests": [
+        "tests.contract.providers.test_native_providers",
+        "tests.release.test_live_provider_qualification.LiveProviderQualificationTests"
+      ],
+      "evidence": [
+        "file:openspec/changes/archive/2026-07-11-p1-2-provider-host-continuous-sessions/evidence.md",
+        "file:openspec/changes/p1-6-phase-one-gap-closure/evidence.md",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRV-04",
+      "domain": "模型 Provider",
+      "name": "模型能力目录",
+      "kind": "provider",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-04"
+      },
+      "requirement": "PROVIDER_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-05"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "记录上下文、多模态、reasoning、工具、结构化输出、缓存和限制。",
+      "acceptance": "模型 requirement 调用前协商；版本化快照。",
+      "tests": [
+        "tests.contract.providers.test_provider_contract.ProviderContractTests.test_versioned_model_catalog_negotiates_before_execution",
+        "tests.integration.test_phase_one_closure.PhaseOneClosureTests.test_production_composition_exposes_capability_routing_and_session_services"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRV-05",
+      "domain": "模型 Provider",
+      "name": "流式事件归一化",
+      "kind": "provider",
+      "vendor": "runtime",
+      "surface": "所有 Provider",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-05"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-05"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "文本、reasoning、tool delta、usage、error 映射到 RuntimeEvent，保留 vendor data。",
+      "acceptance": "chunk 边界随机化和中断重放测试。",
+      "tests": [
+        "tests.contract.providers.test_provider_contract.ProviderContractTests.test_stream_chunk_boundaries_produce_same_normalized_result",
+        "tests.contract.providers.test_http_transport.HttpTransportTests.test_partial_stream_is_never_retried_or_duplicated"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRV-06",
+      "domain": "模型 Provider",
+      "name": "Tool calling 循环",
+      "kind": "provider",
+      "vendor": "runtime",
+      "surface": "所有 Provider",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-06"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-05"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "并行/串行工具、tool_call_id、结果关联和最大轮次统一。",
+      "acceptance": "跨 provider golden；丢失/重复 tool result 失败。",
+      "tests": [
+        "tests.contract.providers.test_provider_contract.ProviderContractTests.test_cross_provider_tool_call_golden_and_missing_result_fail_closed",
+        "tests.contract.providers.test_provider_contract.ProviderContractTests.test_result_requires_one_terminal_event_and_correlated_tools"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRV-07",
+      "domain": "模型 Provider",
+      "name": "Structured output",
+      "kind": "provider",
+      "vendor": "runtime",
+      "surface": "所有 Provider",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-07"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-05"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "原生 schema 优先，受控 fallback；校验失败进入修复或失败状态。",
+      "acceptance": "合法/非法/截断 JSON 和 schema 差分。",
+      "tests": [
+        "tests.contract.providers.test_provider_contract.ProviderContractTests.test_structured_output_valid_invalid_and_truncated_matrix",
+        "tests.contract.providers.test_provider_contract.ProviderContractTests.test_cancel_and_structured_output_are_deterministic"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRV-08",
+      "domain": "模型 Provider",
+      "name": "多模态输入输出",
+      "kind": "provider",
+      "vendor": "multiple",
+      "surface": "OpenAI + Anthropic",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-08"
+      },
+      "requirement": "PROVIDER_REQUIRED",
+      "phase": "一期 OpenAI/Anthropic",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-05"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "PARTIAL",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "图片、文件和适用音频内容采用统一引用与 provider 编码。",
+      "acceptance": "两 provider 图片/文件 smoke；unsupported 调用前报告。",
+      "tests": [
+        "tests.contract.providers.test_native_providers.NativeProviderTests.test_universal_image_and_file_refs_map_to_both_provider_payloads",
+        "tests.contract.providers.test_native_providers.NativeProviderTests.test_audio_and_oversized_attachment_fail_before_transport",
+        "tests.release.test_live_provider_qualification.LiveProviderQualificationTests.test_requests_force_tool_image_reasoning_and_provider_extensions"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PRV-09",
+      "domain": "模型 Provider",
+      "name": "Reasoning 与 effort",
+      "kind": "provider",
+      "vendor": "runtime",
+      "surface": "所有 Provider",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-09"
+      },
+      "requirement": "PROVIDER_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-05"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "PARTIAL",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "统一公开控制面并保留厂商专有字段，不泄漏私有推理。",
+      "acceptance": "能力不足时降级显式；usage 可观测。",
+      "tests": [
+        "tests.contract.providers.test_native_providers.NativeProviderTests.test_reasoning_effort_and_usage_are_mapped_without_private_reasoning_text",
+        "tests.contract.providers.test_provider_contract.ProviderContractTests.test_usage_distinguishes_unknown_from_reported_zero",
+        "tests.contract.providers.test_native_providers.NativeProviderTests.test_anthropic_live_sse_shape_assembles_tool_input_usage_and_redacts_thinking",
+        "tests.release.test_live_provider_qualification.LiveProviderQualificationTests.test_qualification_requires_tool_token_usage_response_and_redaction"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PRV-10",
+      "domain": "模型 Provider",
+      "name": "缓存与 token usage",
+      "kind": "provider",
+      "vendor": "runtime",
+      "surface": "所有 Provider",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-10"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-05"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "统一输入/输出/cache/reasoning token 与缓存命中元数据。",
+      "acceptance": "账单 usage 与 provider 响应一致；缺失项标 unknown。",
+      "tests": [
+        "tests.contract.providers.test_provider_contract.ProviderContractTests.test_usage_distinguishes_unknown_from_reported_zero",
+        "tests.contract.providers.test_native_providers.NativeProviderTests.test_openai_responses_normalizes_text_tool_usage_and_state",
+        "tests.contract.providers.test_native_providers.NativeProviderTests.test_anthropic_messages_normalizes_cache_tool_and_usage"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRV-11",
+      "domain": "模型 Provider",
+      "name": "限流、重试、取消和错误分类",
+      "kind": "provider",
+      "vendor": "runtime",
+      "surface": "所有 Provider",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-11"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-05"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "429/5xx/timeout/auth/context/tool error 稳定分类；重试尊重幂等和 Retry-After。",
+      "acceptance": "故障注入矩阵与 cancel race 测试。",
+      "tests": [
+        "tests.contract.providers.test_http_transport.HttpTransportTests.test_retrying_transport_retries_rate_limit_with_same_body",
+        "tests.contract.providers.test_http_transport.HttpTransportTests.test_partial_stream_is_never_retried_or_duplicated",
+        "tests.contract.providers.test_http_transport.HttpTransportTests.test_non_idempotent_request_is_not_retried",
+        "tests.contract.providers.test_http_transport.HttpTransportTests.test_cancellation_during_backoff_prevents_retry"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRV-12",
+      "domain": "模型 Provider",
+      "name": "模型路由与 fallback",
+      "kind": "provider",
+      "vendor": "runtime",
+      "surface": "所有 Provider",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-12"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-05"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "按能力、成本、延迟和显式偏好路由；fallback 不可丢失必需能力。",
+      "acceptance": "路由 golden；能力降级必须请求确认或失败。",
+      "tests": [
+        "tests.contract.providers.test_provider_contract.ProviderContractTests.test_router_fails_before_transport_when_no_fallback_keeps_required_capabilities",
+        "tests.contract.providers.test_provider_contract.ProviderContractTests.test_optional_capability_degradation_requires_explicit_confirmation"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRV-13",
+      "domain": "模型 Provider",
+      "name": "DeepSeek 原生 Adapter",
+      "kind": "provider",
+      "vendor": "deepseek",
+      "surface": "DeepSeek",
+      "spec_version": "deepseek-phase2-baseline",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-13"
+      },
+      "requirement": "PROVIDER_REQUIRED",
+      "phase": "二期 DeepSeek/GLM",
+      "milestone": "P2",
+      "targets": [
+        "P2-01"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "MISSING",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "覆盖原生 reasoning、tools、structured、cache、usage 和目标版本 FIM。",
+      "acceptance": "原生/兼容路径差分与 live API gate。",
+      "tests": [],
+      "evidence": [],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PRV-14",
+      "domain": "模型 Provider",
+      "name": "GLM 原生 Adapter",
+      "kind": "provider",
+      "vendor": "zhipu",
+      "surface": "GLM",
+      "spec_version": "glm-phase2-baseline",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-14"
+      },
+      "requirement": "PROVIDER_REQUIRED",
+      "phase": "二期 DeepSeek/GLM",
+      "milestone": "P2",
+      "targets": [
+        "P2-02"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "MISSING",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "覆盖 reasoning、tools、structured、搜索、知识库、文件、多模态和异步能力。",
+      "acceptance": "原生/兼容路径差分与 live API gate。",
+      "tests": [],
+      "evidence": [],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PRV-15",
+      "domain": "模型 Provider",
+      "name": "其他厂商 Adapter",
+      "kind": "provider",
+      "vendor": "runtime",
+      "surface": "Gemini/Qwen/Kimi/豆包等",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRV-15"
+      },
+      "requirement": "ECOSYSTEM_OPTIONAL",
+      "phase": "三期生态",
+      "milestone": "P3",
+      "targets": [
+        "P3-01"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "MISSING",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "每厂商先冻结公开能力，不以 OpenAI-compatible 可调用代替原生支持。",
+      "acceptance": "独立 conformance、live、resume 和混合 soak。",
+      "tests": [],
+      "evidence": [],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "HST-01",
+      "domain": "宿主适配",
+      "name": "Codex app-server Adapter",
+      "kind": "host",
+      "vendor": "openai",
+      "surface": "Codex",
+      "spec_version": "codex-0.142.4-stable",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HST-01"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "使用 thread/turn/item 和结构化通知；runtime 管理而非偶然透传。",
+      "acceptance": "app-server schema/实时 API 差分。",
+      "tests": [
+        "contract:host:codex-app-server-lifecycle",
+        "differential:codex-host:start-resume-fork-delete"
+      ],
+      "evidence": [
+        "openspec-change:p1-2-provider-host-continuous-sessions"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HST-02",
+      "domain": "宿主适配",
+      "name": "Claude Code Host Adapter",
+      "kind": "host",
+      "vendor": "anthropic",
+      "surface": "Claude Code",
+      "spec_version": "claude-code-2.1.177",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HST-02"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "degraded"
+      ],
+      "contract": "使用公开 session/stream/permission/SDK 能力并映射 Runtime IR。",
+      "acceptance": "真实 CLI/SDK continuity 与事件差分。",
+      "tests": [
+        "tests.differential.test_claude_host_continuity.ClaudeHostContinuityDifferentialTests.test_local_claude_two_turn_resume_keeps_native_session"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HST-03",
+      "domain": "宿主适配",
+      "name": "Standalone Host",
+      "kind": "host",
+      "vendor": "runtime",
+      "surface": "Runtime CLI/daemon/UI",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HST-03"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "无 Codex/Claude 客户端时由 provider + runtime tools 独立执行。",
+      "acceptance": "同 workflow 独立 E2E，结果合同一致。",
+      "tests": [
+        "tests.contract.hosts.test_host_contract.HostContractTests.test_standalone_uses_incremental_provider_state",
+        "tests.contract.test_mixed_component.MixedComponentTests.test_hybrid_component_is_plannable_on_codex_claude_and_standalone_hosts"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HST-04",
+      "domain": "宿主适配",
+      "name": "宿主能力发现",
+      "kind": "host",
+      "vendor": "runtime",
+      "surface": "所有 Host",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HST-04"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "动态报告 session、browser、computer、goal、agent、approval、automation 等能力和版本。",
+      "acceptance": "host capability snapshot 与真实调用一致。",
+      "tests": [
+        "integration:closure:host-capability-snapshot"
+      ],
+      "evidence": [
+        "openspec-change:p1-5-phase-one-closure-audit"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HST-05",
+      "domain": "宿主适配",
+      "name": "原生与 Runtime 混合执行",
+      "kind": "host",
+      "vendor": "runtime",
+      "surface": "所有 Host",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HST-05"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "单一 Skill 可同时使用 Claude/Codex/runtime 能力，不按厂商互斥。",
+      "acceptance": "三 host mixed fixture 能力集合等价。",
+      "tests": [
+        "tests.contract.test_mixed_component.MixedComponentTests.test_hybrid_component_is_plannable_on_codex_claude_and_standalone_hosts",
+        "tests.contract.test_mixed_component.MixedComponentTests.test_execution_plan_distinguishes_required_and_optional_capability_paths"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HST-06",
+      "domain": "宿主适配",
+      "name": "Codex 反向调用入口",
+      "kind": "host",
+      "vendor": "openai",
+      "surface": "Codex Plugin + Skill",
+      "spec_version": "codex-0.142.4-stable",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HST-06"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期反向调用",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "Codex 发现 runtime，在后台运行非原生 Skill，回传问题、进度、artifact 和结果。",
+      "acceptance": "Codex App 单 thread 完整 E2E。",
+      "tests": [
+        "tests.e2e.test_runtime_mcp_bridge.RuntimeMcpBridgeTests.test_codex_and_claude_bundles_call_same_runtime_mcp_contract",
+        "tests.differential.test_codex_host_lifecycle.CodexHostLifecycleDifferentialTests.test_real_app_server_calls_runtime_mcp_in_thread",
+        "tests.differential.test_codex_host_lifecycle.CodexHostLifecycleDifferentialTests.test_codex_model_selects_runtime_mcp_and_runs_mixed_skill"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-4-runtime-bridge-performance-production/evidence.md",
+        "file:openspec/changes/p1-6-phase-one-gap-closure/evidence.md",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HST-07",
+      "domain": "宿主适配",
+      "name": "Claude 反向调用入口",
+      "kind": "host",
+      "vendor": "anthropic",
+      "surface": "Claude Plugin + Skill",
+      "spec_version": "claude-code-2.1.177",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HST-07"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期反向调用",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "Claude 对称调用 runtime，并保持可取消、可恢复和结果关联。",
+      "acceptance": "Claude Code 完整 E2E。",
+      "tests": [
+        "tests.e2e.test_runtime_mcp_bridge.RuntimeMcpBridgeTests.test_codex_and_claude_bundles_call_same_runtime_mcp_contract",
+        "tests.differential.test_claude_runtime_reverse_invocation_live.ClaudeRuntimeReverseInvocationLiveTests.test_claude_thread_calls_runtime_discover_and_receives_components"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-4-runtime-bridge-performance-production/evidence.md",
+        "file:openspec/changes/p1-6-phase-one-gap-closure/evidence.md",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HST-08",
+      "domain": "宿主适配",
+      "name": "Plan/Review/Execution Modes",
+      "kind": "host",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HST-08"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "将 plan、review、normal execution 等公开模式映射为交互和工具合同，resume 后保持不漂移。",
+      "acceptance": "模式切换、resume、review 输出和 unsupported host 降级测试。",
+      "tests": [
+        "tests.integration.hosts.test_continuity.ConversationContinuityTests.test_plan_review_execute_mode_switch_survives_resume_and_degrades_explicitly"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HST-09",
+      "domain": "宿主适配",
+      "name": "Approval Request/Response",
+      "kind": "host",
+      "vendor": "multiple",
+      "surface": "Claude + Codex + Standalone",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HST-09"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "统一 approval request、scope、decision、expiry 和恢复语义；这不等同于已完成安全隔离。",
+      "acceptance": "ask/allow/deny、断线、过期、多 pending approval E2E。",
+      "tests": [
+        "tests.e2e.test_approval_lifecycle.ApprovalLifecycleTests.test_multiple_approvals_survive_disconnect_and_resolve_allow_deny",
+        "tests.e2e.test_approval_lifecycle.ApprovalLifecycleTests.test_expiry_is_terminal_and_idempotent_request_does_not_duplicate",
+        "tests.integration.test_phase_one_closure.PhaseOneClosureTests.test_production_composition_exposes_capability_routing_and_session_services"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "HST-10",
+      "domain": "宿主适配",
+      "name": "Parallel Sessions/Agent View",
+      "kind": "host",
+      "vendor": "multiple",
+      "surface": "Codex App + Claude Agent View",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#HST-10"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期参考实现",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "列出、派发、观察和切换多个独立 session，保持 session identity、状态和 artifact 隔离。",
+      "acceptance": "20 session 可观察；切换/取消不会串话；至少一个宿主 UI E2E。",
+      "tests": [
+        "tests.soak.test_twenty_sessions",
+        "tests.e2e.test_runtime_ui_agent_view.RuntimeUiAgentViewTests.test_twenty_sessions_switch_and_cancel_without_cross_talk"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-4-runtime-bridge-performance-production/evidence.md",
+        "file:openspec/changes/p1-6-phase-one-gap-closure/evidence.md",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md",
+        "file:codex-skill-runtime-core/test-results/hst10-agent-view/computer-93c7a176ef2f4efba8a573c08993457b.png"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "SES-01",
+      "domain": "会话交互",
+      "name": "持久 Session/Thread/Turn/Item",
+      "kind": "host",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SES-01"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "建立稳定 ID、关系、版本和状态，不依赖 transcript 拼接模拟。",
+      "acceptance": "重启后实体关系一致；schema/invariant tests。",
+      "tests": [
+        "tests.integration.test_core_release_closure.CoreReleaseClosureTests.test_session_thread_turn_item_graph_survives_restart_with_stable_order",
+        "tests.integration.test_phase_one_closure.PhaseOneClosureTests.test_production_composition_exposes_capability_routing_and_session_services"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "SES-02",
+      "domain": "会话交互",
+      "name": "自然连续多轮",
+      "kind": "host",
+      "vendor": "multiple",
+      "surface": "Codex + Claude + Standalone",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SES-02"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "10 轮不重发完整历史；使用原生 resume 或 provider conversation state。",
+      "acceptance": "10 轮 continuity 与重复 token 基准。",
+      "tests": [
+        "integration:host:ten-turn-resume-without-full-history",
+        "benchmark:context-reduction"
+      ],
+      "evidence": [
+        "openspec-change:p1-2-provider-host-continuous-sessions",
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "SES-03",
+      "domain": "会话交互",
+      "name": "Resume",
+      "kind": "host",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SES-03"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "恢复同一组件快照、provider、tool set、policy、pending work 和 event cursor。",
+      "acceptance": "进程重启、宿主断线、问题暂停后恢复。",
+      "tests": [
+        "tests.integration.hosts.test_continuity.ConversationContinuityTests.test_ten_turns_resume_after_restart_without_full_history_resend",
+        "tests.integration.hosts.test_host_executor.HostConversationExecutorTests.test_new_executor_attaches_runtime_session_to_persisted_native_conversation",
+        "tests.e2e.test_runtime_mcp_bridge.RuntimeMcpBridgeTests.test_question_progress_answer_result_round_trip_keeps_host_thread"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "SES-04",
+      "domain": "会话交互",
+      "name": "Fork",
+      "kind": "host",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SES-04"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "从指定 turn 分叉，父子共享只读历史但状态和写入隔离。",
+      "acceptance": "父子互不污染；并行继续测试。",
+      "tests": [
+        "tests.integration.hosts.test_continuity.ConversationContinuityTests.test_fork_inherits_prior_turns_but_isolates_new_turns",
+        "tests.differential.test_codex_host_lifecycle.CodexHostLifecycleDifferentialTests.test_local_app_server_start_resume_fork_and_delete"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "SES-05",
+      "domain": "会话交互",
+      "name": "Checkpoint 与 Rollback",
+      "kind": "host",
+      "vendor": "runtime",
+      "surface": "支持宿主 + Runtime",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SES-05"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "区分对话状态、runtime 状态和工作区快照；报告可回滚范围。",
+      "acceptance": "checkpoint 后工具/文件/会话回退合同测试。",
+      "tests": [
+        "tests.integration.test_core_release_closure.CoreReleaseClosureTests.test_checkpoint_rolls_back_session_tool_calls_and_explicit_files_after_restart"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "SES-06",
+      "domain": "会话交互",
+      "name": "Compaction",
+      "kind": "host",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SES-06"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "使用真实预算触发，摘要可重放，保存目标、任务、决定和 artifact 引用。",
+      "acceptance": "compact 前后任务行为与关键事实一致。",
+      "tests": [
+        "tests.integration.hosts.test_continuity.ConversationContinuityTests.test_compacted_summary_preserves_task_decision_against_full_history",
+        "tests.unit.test_context_and_compression.ContextAndCompressionTests.test_context_is_bounded_before_transport_and_preserves_authoritative_summary"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "SES-07",
+      "domain": "会话交互",
+      "name": "Steer",
+      "kind": "host",
+      "vendor": "openai",
+      "surface": "Codex + 可映射 Host",
+      "spec_version": "codex-0.142.4-stable",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SES-07"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "运行中接受新用户方向并定义当前工具/turn 的处理顺序。",
+      "acceptance": "steer race 与事件顺序测试。",
+      "tests": [
+        "integration:host:steer-and-cancel-ordering"
+      ],
+      "evidence": [
+        "openspec-change:p1-2-provider-host-continuous-sessions"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "SES-08",
+      "domain": "会话交互",
+      "name": "Interrupt 与 Cancel",
+      "kind": "host",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SES-08"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "取消向 provider、tool、MCP、agent、workflow 和 monitor 传播并到达一致终态。",
+      "acceptance": "每层 cancel 注入；无悬挂 worker。",
+      "tests": [
+        "tests.integration.test_execution_fault_matrix.ExecutionFaultMatrixTests.test_cancelled_process_has_no_live_worker",
+        "tests.integration.hosts.test_host_executor.HostConversationExecutorTests.test_cancel_interrupts_only_active_runtime_session",
+        "tests.integration.test_async_hook_dispatcher.AsyncHookDispatcherTests.test_cancellation_terminates_running_handler_process_and_wins_terminal_race",
+        "tests.contract.mcp.test_mcp_session.McpSessionTests.test_notifications_are_bounded_and_cancel_is_sent"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "SES-09",
+      "domain": "会话交互",
+      "name": "Human input / Decision Inbox",
+      "kind": "host",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SES-09"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "问题持久化、结构化选项、回答版本、过期与拒绝语义。",
+      "acceptance": "question round-trip、重启、多个 pending 问题测试。",
+      "tests": [
+        "tests.integration.test_core_release_closure.CoreReleaseClosureTests.test_decision_inbox_persists_multiple_questions_and_exactly_one_answer",
+        "tests.integration.test_core_release_closure.CoreReleaseClosureTests.test_decision_inbox_rejects_idempotency_payload_conflict"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "SES-10",
+      "domain": "会话交互",
+      "name": "Archive/Delete/Retention",
+      "kind": "host",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SES-10"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期产品化",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "归档、软删除、清理和引用完整性一致，支持容量策略。",
+      "acceptance": "retention dry-run、恢复、引用保护测试。",
+      "tests": [
+        "integration:closure:session-archive-restore-soft-delete",
+        "release:retention:reference-protection"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production",
+        "openspec-change:p1-5-phase-one-closure-audit"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "SES-11",
+      "domain": "会话交互",
+      "name": "Session 迁移",
+      "kind": "host",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SES-11"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期产品化",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "组件/provider/schema 升级只能显式迁移，有预检和回滚。",
+      "acceptance": "旧版本 fixture upgrade/rollback rehearsal。",
+      "tests": [
+        "integration:closure:session-migration-preflight-rollback",
+        "release:package:v4-v6-rollback"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production",
+        "openspec-change:p1-5-phase-one-closure-audit"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "SES-12",
+      "domain": "会话交互",
+      "name": "Memory Scopes 与晋升",
+      "kind": "host",
+      "vendor": "multiple",
+      "surface": "Claude + Codex + Runtime",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SES-12"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.2",
+      "targets": [
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "区分 turn/session/project/user/agent memory；记录来源、更新和晋升，项目事实仍以 artifact 为权威。",
+      "acceptance": "跨 session 读取、scope 隔离、冲突、遗忘和 artifact 优先级测试。",
+      "tests": [
+        "tests.integration.test_core_release_closure.CoreReleaseClosureTests.test_memory_scopes_isolate_promote_forget_and_prefer_artifact_fact",
+        "tests.integration.test_core_release_closure.CoreReleaseClosureTests.test_memory_scope_optimistic_conflict_does_not_overwrite"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "ORC-01",
+      "domain": "编排与 Agent",
+      "name": "Agentic Loop",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#ORC-01"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "模型-工具循环有预算、最大轮次、终态和结构化证据。",
+      "acceptance": "成功/失败/阻塞/取消 exhaustive tests。",
+      "tests": [
+        "tests.unit.test_outcome_state_machine.OutcomeStateMachineTests.test_running_can_transition_to_each_terminal_once",
+        "tests.integration.test_unified_runtime_path.UnifiedRuntimePathTests.test_strict_skill_uses_one_host_conversation_and_registry_tools",
+        "tests.integration.test_unified_runtime_path.UnifiedRuntimePathTests.test_strict_failure_is_persisted_for_cli_api_and_ui_surfaces"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "ORC-02",
+      "domain": "编排与 Agent",
+      "name": "Task/Todo DAG",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#ORC-02"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "任务依赖、owner、状态、artifact、blocker 和完成不变量可执行。",
+      "acceptance": "未清依赖禁止完成；循环依赖诊断。",
+      "tests": [
+        "tests.unit.test_task_dag.TaskDagTests.test_unresolved_dependency_blocks_completion",
+        "tests.unit.test_task_dag.TaskDagTests.test_cycle_is_rejected_without_mutating_graph"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "ORC-03",
+      "domain": "编排与 Agent",
+      "name": "Dynamic Workflow Graph",
+      "kind": "runtime-core",
+      "vendor": "anthropic",
+      "surface": "Claude + Runtime",
+      "spec_version": "claude-code-2.1.177",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#ORC-03"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "真正执行 DAG、branch、parallel、pipeline、phase，而非只写 workflows.json。",
+      "acceptance": "节点 trace、依赖、失败传播和结果聚合测试。",
+      "tests": [
+        "tests.integration.orchestration.test_orchestration.OrchestrationTests.test_workflow_cycle_and_required_failure_fail_closed",
+        "tests.integration.orchestration.test_orchestration.OrchestrationTests.test_workflow_handler_keeps_dependency_result_input_shape",
+        "tests.integration.orchestration.test_orchestration.OrchestrationTests.test_parallel_workflow_cancel_wins_against_late_node_completion"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "ORC-04",
+      "domain": "编排与 Agent",
+      "name": "Workflow Async/Cache/Resume",
+      "kind": "runtime-core",
+      "vendor": "anthropic",
+      "surface": "Claude + Runtime",
+      "spec_version": "claude-code-2.1.177",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#ORC-04"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "异步 run、节点 cache、scriptPath、resumeFromRunId 和确定性输入 hash。",
+      "acceptance": "kill/restart、缓存命中失效、节点级恢复。",
+      "tests": [
+        "tests.integration.orchestration.test_orchestration.OrchestrationTests.test_schema_v3_and_workflow_restart_skip_committed_nodes",
+        "tests.integration.orchestration.test_orchestration.OrchestrationTests.test_workflow_cache_reuses_identical_input_and_invalidates_changes",
+        "tests.integration.test_core_release_closure.CoreReleaseClosureTests.test_workflow_cache_prevents_concurrent_stampede_and_invalidates_input"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md",
+        "openspec-change:p1-3-mcp-tools-orchestration-background"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "ORC-05",
+      "domain": "编排与 Agent",
+      "name": "Subagent / Child Thread",
+      "kind": "runtime-core",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#ORC-05"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "真实隔离上下文、工具和 lifecycle；返回结构化 result，不只是进程记录。",
+      "acceptance": "child resume/steer/interrupt、结果关联测试。",
+      "tests": [
+        "tests.integration.hosts.test_continuity.ConversationContinuityTests.test_fork_inherits_prior_turns_but_isolates_new_turns",
+        "tests.integration.hosts.test_continuity.ConversationContinuityTests.test_stale_steer_is_rejected_and_cancel_is_terminal_once",
+        "tests.differential.test_codex_host_lifecycle.CodexHostLifecycleDifferentialTests.test_local_app_server_start_resume_fork_and_delete"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "ORC-06",
+      "domain": "编排与 Agent",
+      "name": "并行 Agent",
+      "kind": "runtime-core",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#ORC-06"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "并发上限、依赖、结果汇聚、冲突检测和 backpressure。",
+      "acceptance": "并行 determinism、部分失败、取消测试。",
+      "tests": [
+        "tests.integration.orchestration.test_orchestration.OrchestrationTests.test_workflow_honors_bounded_parallelism",
+        "tests.integration.orchestration.test_orchestration.OrchestrationTests.test_workflow_cycle_and_required_failure_fail_closed",
+        "tests.integration.orchestration.test_orchestration.OrchestrationTests.test_parallel_workflow_cancel_wins_against_late_node_completion"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "ORC-07",
+      "domain": "编排与 Agent",
+      "name": "Agent Teams",
+      "kind": "runtime-core",
+      "vendor": "multiple",
+      "surface": "Claude + Runtime/Codex mapping",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#ORC-07"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "lead、成员、共享任务、消息、ownership 和 lifecycle；不是只写 teams.json。",
+      "acceptance": "真实 team E2E、成员失败/离线/替换。",
+      "tests": [
+        "tests.integration.orchestration.test_orchestration.OrchestrationTests.test_team_member_replacement_preserves_owned_work",
+        "tests.integration.orchestration.test_orchestration.OrchestrationTests.test_team_member_offline_failure_and_replacement_survive_restart"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "ORC-08",
+      "domain": "编排与 Agent",
+      "name": "Agent 消息与 Handoff",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#ORC-08"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "定向/广播消息、handoff payload、ack、去重和 transcript 关联。",
+      "acceptance": "乱序/重复/离线收件测试。",
+      "tests": [
+        "integration:orchestration:team-message-handoff-dedup-ack"
+      ],
+      "evidence": [
+        "openspec-change:p1-3-mcp-tools-orchestration-background"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "ORC-09",
+      "domain": "编排与 Agent",
+      "name": "Worktree/Workspace 隔离",
+      "kind": "runtime-core",
+      "vendor": "multiple",
+      "surface": "Codex + Claude",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#ORC-09"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "并行写任务可申请隔离 workspace，合并和冲突显式。",
+      "acceptance": "两个 agent 同文件冲突 fixture。",
+      "tests": [
+        "tests.integration.orchestration.test_workspace_isolation.WorkspaceIsolationTests.test_two_agent_worktrees_surface_same_file_merge_conflict"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "ORC-10",
+      "domain": "编排与 Agent",
+      "name": "GoalSpec",
+      "kind": "runtime-core",
+      "vendor": "multiple",
+      "surface": "Codex goal + Claude stop contract",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#ORC-10"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "厂商中立目标包含可验证完成条件、预算、deadline、blocker 和 stop policy。",
+      "acceptance": "跨 turn 目标持续；假完成被拒；超时/阻塞退出。",
+      "tests": [
+        "integration:orchestration:test_goal_requires_verified_evidence_and_enforces_budget",
+        "integration:orchestration:test_goal_deadline_and_blocker_policy_fail_closed"
+      ],
+      "evidence": [
+        "openspec-change:p1-3-mcp-tools-orchestration-background"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "ORC-11",
+      "domain": "编排与 Agent",
+      "name": "Structured Completion/Gate",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#ORC-11"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "Gate 只消费 ExecutionOutcome、task 状态和 Evidence Ledger，不相信自然语言声明。",
+      "acceptance": "CLAIMED_SUCCESS + ERROR 探针必须 FAIL。",
+      "tests": [
+        "tests.characterization.test_claimed_success_after_tool_error.ClaimedSuccessAfterToolErrorTests.test_required_tool_error_cannot_be_overridden_by_model_final",
+        "tests.integration.test_unified_runtime_path.UnifiedRuntimePathTests.test_strict_failure_is_persisted_for_cli_api_and_ui_surfaces"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "BG-01",
+      "domain": "后台与外部事件",
+      "name": "Durable Daemon/Supervisor",
+      "kind": "tool",
+      "vendor": "runtime",
+      "surface": "Standalone Runtime",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#BG-01"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "常驻进程管理 provider、MCP、workflow、monitor、channel 和 job 恢复。",
+      "acceptance": "daemon crash/restart；无丢失或重复终态。",
+      "tests": [
+        "tests.e2e.test_runtime_mcp_bridge.RuntimeMcpBridgeTests.test_detached_worker_completes_after_stdio_server_exits",
+        "tests.e2e.test_runtime_mcp_bridge.RuntimeMcpBridgeTests.test_restart_fails_orphaned_background_session_once",
+        "tests.e2e.test_runtime_mcp_bridge.RuntimeMcpBridgeTests.test_durable_background_operation_is_replayed_after_expired_owner"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "BG-02",
+      "domain": "后台与外部事件",
+      "name": "Background Monitor",
+      "kind": "tool",
+      "vendor": "anthropic",
+      "surface": "Claude Monitor + Runtime",
+      "spec_version": "claude-code-2.1.177",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#BG-02"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "启动命令，将 stdout 每行变事件；支持 timeout、persistent、TaskStop 和 session lifecycle。",
+      "acceptance": "真实长命令、逐行事件、停止和恢复 E2E。",
+      "tests": [
+        "tests.integration.orchestration.test_background.BackgroundTests.test_real_monitor_persists_each_line_and_stops",
+        "tests.integration.orchestration.test_background.BackgroundTests.test_monitor_timeout_closes_once_and_restart_preserves_terminal"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "BG-03",
+      "domain": "后台与外部事件",
+      "name": "Channels 核心",
+      "kind": "tool",
+      "vendor": "anthropic",
+      "surface": "Claude Channels + Runtime",
+      "spec_version": "claude-code-2.1.177",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#BG-03"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期参考实现",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "外部 push 进入运行 session，包含 channel identity、source、cursor 和 routing。",
+      "acceptance": "至少一个 webhook/MCP channel 推送到活动会话。",
+      "tests": [
+        "integration:closure:channel-event-to-active-session",
+        "tests.e2e.test_claude_channel_reference_live.ClaudeChannelReferenceLiveTests.test_official_fakechat_pushes_into_runtime_and_accepts_reply"
+      ],
+      "evidence": [
+        "openspec-change:p1-5-phase-one-closure-audit",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "BG-04",
+      "domain": "后台与外部事件",
+      "name": "Channel 去重与 Offset",
+      "kind": "tool",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#BG-04"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期参考实现",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "事件 ID、dedup、ack、offset、重放、乱序和 backpressure 合同。",
+      "acceptance": "重复/乱序/断线重放测试。",
+      "tests": [
+        "integration:orchestration:test_channel_concurrent_ingest_has_unique_ordered_offsets",
+        "integration:orchestration:test_channel_pairing_dedup_offset_ack_and_replay"
+      ],
+      "evidence": [
+        "openspec-change:p1-3-mcp-tools-orchestration-background"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "BG-05",
+      "domain": "后台与外部事件",
+      "name": "Channel 身份、配对与附件",
+      "kind": "tool",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#BG-05"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期参考实现",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "sender/session pairing、授权状态和附件引用进入事件账本。",
+      "acceptance": "未配对拒绝；附件 round-trip；身份可追踪。",
+      "tests": [
+        "integration:orchestration:test_channel_pairing_dedup_offset_ack_and_replay",
+        "tests.e2e.test_local_phase_exit_backends.LocalPhaseExitBackendTests.test_bg05_webhook_pairing_attachment_identity_and_replay"
+      ],
+      "evidence": [
+        "openspec-change:p1-3-mcp-tools-orchestration-background",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "BG-06",
+      "domain": "后台与外部事件",
+      "name": "Schedules/Automations",
+      "kind": "tool",
+      "vendor": "openai",
+      "surface": "Codex Automations + Runtime",
+      "spec_version": "codex-0.142.4-stable",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#BG-06"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期参考实现",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "一次/周期/heartbeat 触发器、时区、missed run、并发策略和 thread continuity。",
+      "acceptance": "至少一个 Codex automation 和 runtime schedule E2E。",
+      "tests": [
+        "integration:orchestration:test_automation_due_and_forbid_overlap_are_deterministic",
+        "integration:orchestration:test_automation_validates_timezone_and_applies_skip_missed_policy",
+        "tests.e2e.test_local_phase_exit_backends.LocalPhaseExitBackendTests.test_bg06_scheduler_triggers_workflow_forbids_overlap_and_recovers_missed_run"
+      ],
+      "evidence": [
+        "openspec-change:p1-3-mcp-tools-orchestration-background",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "BG-07",
+      "domain": "后台与外部事件",
+      "name": "通知与结果回传",
+      "kind": "tool",
+      "vendor": "runtime",
+      "surface": "所有 Host",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#BG-07"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期反向调用",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-14"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "后台进度、问题、失败、完成和 artifact 回到原 host/thread/channel。",
+      "acceptance": "断线缓存、重连、去重和用户可见性测试。",
+      "tests": [
+        "e2e:test_detached_worker_completes_after_stdio_server_exits",
+        "e2e:test_worker_claim_is_fenced_and_only_current_owner_can_commit",
+        "e2e:test_worker_process_observes_cancellation_committed_by_another_service"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "TLS-01",
+      "domain": "工具与交互面",
+      "name": "文件/搜索/编辑/补丁",
+      "kind": "tool",
+      "vendor": "runtime",
+      "surface": "Runtime tools + Host tools",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#TLS-01"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13",
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "统一 schema、结果类型、错误、引用、幂等提示和 artifact 记录。",
+      "acceptance": "host/runtime tool differential 与大文件测试。",
+      "tests": [
+        "tests.integration.test_tool_runtime_matrix.ToolRuntimeMatrixTests.test_large_unicode_file_read_edit_and_search_preserve_content",
+        "tests.contract.tools.test_tool_provider.ToolProviderTests.test_runtime_and_mcp_facades_share_registry_contract"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "TLS-02",
+      "domain": "工具与交互面",
+      "name": "Shell/Process/REPL",
+      "kind": "tool",
+      "vendor": "runtime",
+      "surface": "Runtime tools + Host tools",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#TLS-02"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13",
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "cwd、env、stdin、stream、timeout、background、exit status 和 process lifecycle。",
+      "acceptance": "交互进程、超时、kill、编码和大输出测试。",
+      "tests": [
+        "tests.integration.test_tool_runtime_matrix.ToolRuntimeMatrixTests.test_interactive_process_accepts_multiple_inputs_and_stops_cleanly",
+        "tests.integration.test_tool_runtime_matrix.ToolRuntimeMatrixTests.test_bash_timeout_returns_diagnostic_error_instead_of_escaping",
+        "tests.integration.test_tool_runtime_matrix.ToolRuntimeMatrixTests.test_bash_timeout_terminates_descendant_process_group",
+        "legacy:selftest-terminal-repl"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "TLS-03",
+      "domain": "工具与交互面",
+      "name": "Web Search/Fetch",
+      "kind": "tool",
+      "vendor": "runtime",
+      "surface": "Provider/Host/Runtime",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#TLS-03"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13",
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "搜索和抓取结果统一引用、分页、错误与 capability 路由。",
+      "acceptance": "两后端 differential；引用和长结果测试。",
+      "tests": [
+        "tests.integration.test_tool_runtime_matrix.ToolRuntimeMatrixTests.test_web_fetch_and_browser_preserve_url_and_long_result_artifact",
+        "contract:tools:test_browser_provider_keeps_state_and_returns_artifact"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "TLS-04",
+      "domain": "工具与交互面",
+      "name": "Browser Use",
+      "kind": "tool",
+      "vendor": "multiple",
+      "surface": "Codex/Claude/Tool Provider",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#TLS-04"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期参考实现",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13",
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "degraded"
+      ],
+      "contract": "浏览器导航、快照、交互、下载、console/network 和 session state 映射。",
+      "acceptance": "至少一个后端真实 E2E 与恢复测试。",
+      "tests": [
+        "tests.e2e.test_local_phase_exit_backends.LocalPhaseExitBackendTests.test_tls04_http_browser_click_find_and_restart_recovery"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "TLS-05",
+      "domain": "工具与交互面",
+      "name": "Computer Use",
+      "kind": "tool",
+      "vendor": "multiple",
+      "surface": "Codex/Claude/Tool Provider",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#TLS-05"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期参考实现",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13",
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "定义屏幕、鼠标、键盘、窗口、观察/动作循环和 artifact 合同。",
+      "acceptance": "至少一个后端端到端完成 GUI 任务并留截图证据。",
+      "tests": [
+        "contract:tools:test_virtual_computer_observe_click_type_and_screenshot",
+        "tests.e2e.test_local_phase_exit_backends.LocalPhaseExitBackendTests.test_tls05_playwright_computer_completes_gui_task_and_screenshot"
+      ],
+      "evidence": [
+        "openspec-change:p1-3-mcp-tools-orchestration-background",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "TLS-06",
+      "domain": "工具与交互面",
+      "name": "图片/文件/音频输入",
+      "kind": "tool",
+      "vendor": "runtime",
+      "surface": "多模态 Provider/Host",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#TLS-06"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期 OpenAI/Anthropic",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13",
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "统一 content ref、MIME、尺寸、生命周期和 provider 转换。",
+      "acceptance": "跨 provider 输入 golden 与大附件策略。",
+      "tests": [
+        "tests.contract.providers.test_native_providers.NativeProviderTests.test_universal_image_and_file_refs_map_to_both_provider_payloads",
+        "tests.contract.providers.test_native_providers.NativeProviderTests.test_audio_and_oversized_attachment_fail_before_transport"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "TLS-07",
+      "domain": "工具与交互面",
+      "name": "Image Generation",
+      "kind": "tool",
+      "vendor": "openai",
+      "surface": "OpenAI/Tool Provider",
+      "spec_version": "codex-0.142.4-stable",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#TLS-07"
+      },
+      "requirement": "ECOSYSTEM_OPTIONAL",
+      "phase": "一期参考实现",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13",
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "NATIVE_PASS_THROUGH",
+      "execution_modes": [
+        "native",
+        "degraded"
+      ],
+      "contract": "作为可选 Tool Provider 接入，产物进入 Artifact Ledger。",
+      "acceptance": "一个真实生成 smoke；不支持 host 显式报告。",
+      "tests": [],
+      "evidence": [],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "TLS-08",
+      "domain": "工具与交互面",
+      "name": "LSP/Code Intelligence",
+      "kind": "tool",
+      "vendor": "multiple",
+      "surface": "Claude Plugin/Codex tooling",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#TLS-08"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期参考实现",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13",
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "degraded"
+      ],
+      "contract": "符号、引用、诊断、定义和 workspace change 通过 tool capability 暴露。",
+      "acceptance": "至少一种语言真实 fixture；无 LSP 可降级搜索。",
+      "tests": [
+        "tests.e2e.test_local_phase_exit_backends.LocalPhaseExitBackendTests.test_tls08_real_clangd_and_missing_server_fallback"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "TLS-09",
+      "domain": "工具与交互面",
+      "name": "Workspace Dependencies",
+      "kind": "tool",
+      "vendor": "openai",
+      "surface": "Codex App + Runtime",
+      "spec_version": "codex-0.142.4-stable",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#TLS-09"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期参考实现",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13",
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "发现并声明 Node/Python/文档处理等工作区运行时，不硬编码机器路径。",
+      "acceptance": "clean machine、缺依赖和多版本诊断。",
+      "tests": [
+        "tests.contract.tools.test_workspace_dependencies.WorkspaceDependencyResolverTests",
+        "tests.release.test_operations.OperationsTests.test_doctor_reports_workspace_dependency_versions_without_host_loader",
+        "tests.integration.test_phase_one_closure.PhaseOneClosureTests.test_production_composition_exposes_capability_routing_and_session_services"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "TLS-10",
+      "domain": "工具与交互面",
+      "name": "Skill Scripts/Binaries",
+      "kind": "tool",
+      "vendor": "multiple",
+      "surface": "Claude + Codex Plugins",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#TLS-10"
+      },
+      "requirement": "FORMAT_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13",
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "解析 executable、参数、cwd、env、stream 和 artifact；退出码进入 Outcome。",
+      "acceptance": "公开 plugin binary fixture 和错误传播测试。",
+      "tests": [
+        "tests.e2e.test_skill_plugin_binaries.SkillPluginBinaryTests.test_plugin_skill_script_and_binary_execute_with_error_propagation"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "TLS-11",
+      "domain": "工具与交互面",
+      "name": "Custom Tool Provider",
+      "kind": "tool",
+      "vendor": "runtime",
+      "surface": "未来工具",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#TLS-11"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.3",
+      "targets": [
+        "P1-13",
+        "P1-06"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "第三方工具通过稳定 ToolProvider API 注册、健康检查和卸载。",
+      "acceptance": "测试 provider 热加载、故障和 schema change。",
+      "tests": [
+        "tests.contract.tools.test_tool_provider.ToolProviderTests.test_provider_hot_reload_schema_change_and_exception_are_observable",
+        "tests.contract.tools.test_tool_provider.ToolProviderTests.test_registry_rejects_duplicate_and_unhealthy_provider",
+        "tests.contract.tools.test_tool_provider.ToolProviderTests.test_runtime_and_mcp_facades_share_registry_contract"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md",
+        "openspec-change:p1-3-mcp-tools-orchestration-background"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "COR-01",
+      "domain": "执行正确性",
+      "name": "ExecutionOutcome 状态机",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#COR-01"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-07"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "SUCCESS/FAILED/BLOCKED/CANCELLED/DEGRADED 终态和转换不变量。",
+      "acceptance": "状态机 exhaustive/property tests。",
+      "tests": [
+        "unit:test_outcome_state_machine",
+        "unit:test_outcome_surfaces"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-c-execution-outcome-fail-closed"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "COR-02",
+      "domain": "执行正确性",
+      "name": "必需工具 Fail-Closed",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#COR-02"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-07"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "必需 tool 的 ERROR/BLOCKED/CANCELLED 默认禁止最终 PASS。",
+      "acceptance": "现有 CLAIMED_SUCCESS 探针回归为 FAILED。",
+      "tests": [
+        "characterization:test_claimed_success_after_tool_error",
+        "unit:test_outcome_state_machine"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-c-execution-outcome-fail-closed"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "COR-03",
+      "domain": "执行正确性",
+      "name": "Optional/Recovered 失败",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#COR-03"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-07"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "仅显式 optional 或有验证恢复路径的失败可继续，必须记录依据。",
+      "acceptance": "optional/recovery mutation tests。",
+      "tests": [
+        "unit:test_outcome_state_machine"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-c-execution-outcome-fail-closed"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "COR-04",
+      "domain": "执行正确性",
+      "name": "Timeout/Cancel/Compensation",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#COR-04"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-07"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "每层 timeout、取消传播和适用补偿进入状态机。",
+      "acceptance": "故障注入覆盖 provider/tool/hook/agent/workflow。",
+      "tests": [
+        "tests.integration.test_execution_fault_matrix.ExecutionFaultMatrixTests.test_timeout_cancel_and_unknown_exception_close_every_layer",
+        "tests.integration.test_execution_fault_matrix.ExecutionFaultMatrixTests.test_compensation_is_recorded_without_overriding_required_failure"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "COR-05",
+      "domain": "执行正确性",
+      "name": "幂等、重试与重复调用",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#COR-05"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-07"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "幂等键、attempt、side-effect class 和 retry policy 防止重复副作用。",
+      "acceptance": "重复事件/tool call/恢复重放测试。",
+      "tests": [
+        "tests.integration.test_execution_fault_matrix.ExecutionFaultMatrixTests.test_duplicate_operation_executes_side_effect_once_and_reuses_outcome",
+        "tests.integration.test_execution_fault_matrix.ExecutionFaultMatrixTests.test_terminal_race_has_one_winner_and_persists_across_restart",
+        "tests.integration.test_state_replay.StateReplayTests.test_idempotent_event_retry_does_not_change_replay_hash"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "COR-06",
+      "domain": "执行正确性",
+      "name": "未知异常闭合",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#COR-06"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-07"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "未知异常进入 FAILED 并保留 cause，不留下 running 或半成功。",
+      "acceptance": "随机 exception 与进程 kill 测试。",
+      "tests": [
+        "tests.integration.test_execution_fault_matrix.ExecutionFaultMatrixTests.test_timeout_cancel_and_unknown_exception_close_every_layer",
+        "tests.characterization.test_claimed_success_after_tool_error.ClaimedSuccessAfterToolErrorTests.test_unknown_tool_exception_closes_as_failed_with_cause"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md",
+        "openspec-change:p1-0-c-execution-outcome-fail-closed"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "COR-07",
+      "domain": "执行正确性",
+      "name": "CLI/API/UI 状态一致",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "产品表面",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#COR-07"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期产品化",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-07"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "所有表面读取同一 Outcome 和 repository，不自行推断成功。",
+      "acceptance": "同 session 三表面 snapshot golden。",
+      "tests": [
+        "tests.integration.test_execution_fault_matrix.ExecutionFaultMatrixTests.test_cli_api_and_ui_project_the_same_repository_outcome",
+        "tests.integration.test_unified_runtime_path.UnifiedRuntimePathTests.test_strict_failure_is_persisted_for_cli_api_and_ui_surfaces"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md",
+        "openspec-change:p1-0-c-execution-outcome-fail-closed"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "COR-08",
+      "domain": "执行正确性",
+      "name": "确定性 Replay",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#COR-08"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-07"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "从事件和 artifact 重建可观察状态；外部副作用只模拟或幂等恢复。",
+      "acceptance": "replay state hash 与原状态一致。",
+      "tests": [
+        "integration:state:deterministic-replay-hash",
+        "integration:state:idempotent-event-replay"
+      ],
+      "evidence": [
+        "openspec-change:p1-5-phase-one-closure-audit"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "STA-01",
+      "domain": "状态与并发",
+      "name": "SQLite/WAL 事务状态",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "Standalone Runtime",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#STA-01"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-08"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "替换共享 JSON read-modify-write；所有写入事务化。",
+      "acceptance": "40 writer 回归无损坏；integrity_check 通过。",
+      "tests": [
+        "integration:test_state_migration",
+        "integration:test_state_recovery",
+        "soak:test_twenty_sessions"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-d-sqlite-wal-twenty-sessions"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "STA-02",
+      "domain": "状态与并发",
+      "name": "Schema Migration/Backup",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#STA-02"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期产品化",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-08"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "版本化迁移、备份、前滚策略和明确 downgrade policy。",
+      "acceptance": "旧 fixture upgrade、失败回滚、备份恢复。",
+      "tests": [
+        "integration:test_state_migration"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-d-sqlite-wal-twenty-sessions"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "STA-03",
+      "domain": "状态与并发",
+      "name": "Session Lease/Job Claim",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "Daemon",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#STA-03"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-08"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "lease、owner、expiry、claim 和 fencing token 防双执行。",
+      "acceptance": "双 worker 竞争、过期接管、旧 owner 拒写。",
+      "tests": [
+        "integration:test_state_recovery",
+        "soak:test_twenty_sessions"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-d-sqlite-wal-twenty-sessions"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "STA-04",
+      "domain": "状态与并发",
+      "name": "Heartbeat 与 Recovery",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "Daemon",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#STA-04"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-08"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "worker 心跳、失联检测、可重试分类和 interrupted job 恢复。",
+      "acceptance": "kill -9 后自动恢复，无重复终态。",
+      "tests": [
+        "integration:test_state_recovery",
+        "soak:test_twenty_sessions"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-d-sqlite-wal-twenty-sessions"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "STA-05",
+      "domain": "状态与并发",
+      "name": "单会话顺序与跨会话并发",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#STA-05"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期核心",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-08"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "同 session 事件/turn 有序，不同 session 可并发推进。",
+      "acceptance": "20 session 顺序 property test。",
+      "tests": [
+        "integration:test_state_recovery",
+        "soak:test_twenty_sessions"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-d-sqlite-wal-twenty-sessions"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "STA-06",
+      "domain": "状态与并发",
+      "name": "Content-addressed Blob",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#STA-06"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期性能",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-08"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "大 transcript、tool result、附件和 artifact 使用 hash 引用。",
+      "acceptance": "去重、GC、缺 blob、引用完整性测试。",
+      "tests": [
+        "integration:test_state_recovery",
+        "soak:test_twenty_sessions"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-d-sqlite-wal-twenty-sessions"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "STA-07",
+      "domain": "状态与并发",
+      "name": "20 会话 Soak",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "发布门禁",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#STA-07"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期发布门禁",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-08"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "20 活跃会话并发读写、stream、tool、cancel、resume 至少 30 分钟。",
+      "acceptance": "无损坏、串话、丢事件、重复终态；记录 p95/内存。",
+      "tests": [
+        "soak:test_twenty_sessions"
+      ],
+      "evidence": [
+        "openspec-change:p1-0-d-sqlite-wal-twenty-sessions"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "STA-08",
+      "domain": "状态与并发",
+      "name": "Backpressure 与 Quota",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#STA-08"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期性能",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-08"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "队列界限、per-session/provider/tool 配额和 overload 策略。",
+      "acceptance": "慢消费者、事件风暴、资源耗尽测试。",
+      "tests": [
+        "unit:test_context_and_compression"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "STA-09",
+      "domain": "状态与并发",
+      "name": "Retention/GC/Capacity",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "产品化",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#STA-09"
+      },
+      "requirement": "HOST_REQUIRED",
+      "phase": "一期产品化",
+      "milestone": "P1.0",
+      "targets": [
+        "P1-08"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "session、event、blob 保留、归档、GC、容量告警和 dry-run。",
+      "acceptance": "31MB 历史样本迁移；活动引用不被删除。",
+      "tests": [
+        "release:test_operations"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PER-01",
+      "domain": "性能与上下文",
+      "name": "性能基线与 SLO",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "发布门禁",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PER-01"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期性能",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-09"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "测启动、turn p50/p95、token、内存、吞吐、DB 和 artifact size，冻结 SLO。",
+      "acceptance": "固定 corpus 可重复 benchmark；release 比较。",
+      "tests": [
+        "benchmark:run_runtime_benchmark"
+      ],
+      "evidence": [
+        "file:test-results/runtime-benchmark.json",
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PER-02",
+      "domain": "性能与上下文",
+      "name": "常驻连接与进程复用",
+      "kind": "runtime-core",
+      "vendor": "model-context-protocol",
+      "surface": "Host/Provider/MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PER-02"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期性能",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-09"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "移除 strict 每步启动 codex exec；复用连接和 worker。",
+      "acceptance": "除首轮无 CLI 冷启动；断线自动重连。",
+      "tests": [
+        "integration:test_continuity",
+        "differential:test_claude_host_continuity",
+        "differential:test_codex_host_lifecycle",
+        "tests.integration.test_core_release_closure.CoreReleaseClosureTests.test_mcp_supervisor_reconnects_idempotent_request_without_per_turn_process",
+        "tests.integration.hosts.test_host_executor.HostConversationExecutorTests.test_two_exec_prompts_share_one_native_conversation_and_codex_artifacts"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PER-03",
+      "domain": "性能与上下文",
+      "name": "真实 Context Budget",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "所有 Provider",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PER-03"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期性能",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-09"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "从模型目录和实际 usage 获取窗口，预算工具、系统、历史和输出。",
+      "acceptance": "不同模型边界测试；不会超窗后才裁剪。",
+      "tests": [
+        "unit:test_context_and_compression",
+        "integration:test_continuity",
+        "tests.unit.test_cli_version.CLIVersionTests.test_host_composition_projects_configured_model_context_window",
+        "tests.integration.hosts.test_continuity.ConversationContinuityTests.test_stateless_host_rejects_unknown_context_window_before_transport"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PER-04",
+      "domain": "性能与上下文",
+      "name": "Progressive Disclosure",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "Skills/Tools/Resources",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PER-04"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期性能",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-09"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "先加载 catalog，按需加载 Skill 正文、references、schema 和 artifact。",
+      "acceptance": "上下文快照证明未选组件不入窗。",
+      "tests": [
+        "unit:test_context_and_compression",
+        "tests.unit.test_context_and_compression.ContextAndCompressionTests.test_progressive_context_loads_only_selected_component_bodies"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PER-05",
+      "domain": "性能与上下文",
+      "name": "增量 Context Assembly",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "会话",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PER-05"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期性能",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-09"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "只追加新 turn、状态 delta 和需要的摘要，不全量重建。",
+      "acceptance": "10 轮重复输入 token 较基线下降至少 50%。",
+      "tests": [
+        "integration:test_unified_runtime_path",
+        "integration:test_continuity",
+        "benchmark:run_runtime_benchmark"
+      ],
+      "evidence": [
+        "file:test-results/runtime-benchmark.json",
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PER-06",
+      "domain": "性能与上下文",
+      "name": "Compaction 与 Summary Replay",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "会话",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PER-06"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期性能",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-09"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "本地/原生 compaction 可验证，摘要引用权威状态而非替代状态。",
+      "acceptance": "长任务 compact 前后行为 golden。",
+      "tests": [
+        "tests.integration.hosts.test_continuity.ConversationContinuityTests.test_compacted_summary_preserves_task_decision_against_full_history",
+        "tests.unit.test_context_and_compression.ContextAndCompressionTests.test_context_is_bounded_before_transport_and_preserves_authoritative_summary"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md",
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PER-07",
+      "domain": "性能与上下文",
+      "name": "大结果引用/分页/检索",
+      "kind": "runtime-core",
+      "vendor": "model-context-protocol",
+      "surface": "Tool/MCP",
+      "spec_version": "mcp-2025-11-25",
+      "stability": "STABLE",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PER-07"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期性能",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-09"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "大输出落 blob，模型接收摘要、游标和按需展开工具。",
+      "acceptance": "MB 级结果不塞满上下文；检索正确。",
+      "tests": [
+        "contract:test_tool_provider",
+        "e2e:test_runtime_mcp_bridge",
+        "legacy:selftest-large-tool-result",
+        "tests.integration.test_core_release_closure.CoreReleaseClosureTests.test_large_result_is_referenced_paged_searched_and_reopened"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PER-08",
+      "domain": "性能与上下文",
+      "name": "可插拔 Result Compressor",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "RTK 类工具",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PER-08"
+      },
+      "requirement": "ECOSYSTEM_OPTIONAL",
+      "phase": "一期性能",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-09"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "基准证明省 token 且语义 golden 不回退才启用，可逐工具关闭。",
+      "acceptance": "A/B token、正确性、失败 fallback 数据。",
+      "tests": [
+        "integration:test_unified_runtime_path",
+        "unit:test_context_and_compression",
+        "contract:test_tool_provider",
+        "benchmark:run_runtime_benchmark"
+      ],
+      "evidence": [
+        "file:test-results/runtime-benchmark.json",
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PER-09",
+      "domain": "性能与上下文",
+      "name": "缓存与去重",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "Discovery/IR/Tool/Workflow",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PER-09"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期性能",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-09"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "按内容 hash 缓存解析、schema、只读结果和 workflow node。",
+      "acceptance": "输入变化精确失效；并发 stampede 防护。",
+      "tests": [
+        "tests.integration.test_core_release_closure.CoreReleaseClosureTests.test_workflow_cache_prevents_concurrent_stampede_and_invalidates_input"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRD-01",
+      "domain": "测试与产品化",
+      "name": "Adapter Conformance Kit",
+      "kind": "product",
+      "vendor": "runtime",
+      "surface": "Format/Provider/Host/Tool",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRD-01"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期产品化",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-11",
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "每类 adapter 有统一必测合同、fake server/host 和 capability fixture。",
+      "acceptance": "新增测试 adapter 不改 core tests。",
+      "tests": [
+        "contract:providers",
+        "contract:hosts",
+        "contract:tools",
+        "contract:mcp"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PRD-02",
+      "domain": "测试与产品化",
+      "name": "版本化 Differential Fixtures",
+      "kind": "product",
+      "vendor": "multiple",
+      "surface": "Claude + Codex",
+      "spec_version": "universal-phase1",
+      "stability": "OBSERVED",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRD-02"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期 Claude/Codex",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-11",
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "native",
+        "runtime",
+        "degraded"
+      ],
+      "contract": "冻结 CLI/schema/公开样本版本，记录预期差异与升级流程。",
+      "acceptance": "fixture 版本缺失使 gate 失败。",
+      "tests": [
+        "differential:test_claude_format",
+        "differential:test_codex_format"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PRD-03",
+      "domain": "测试与产品化",
+      "name": "Clean Checkout 可移植性",
+      "kind": "product",
+      "vendor": "runtime",
+      "surface": "通用",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRD-03"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期发布门禁",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-11",
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "测试不依赖特定 Skill repo、绝对路径、用户缓存或预装配置。",
+      "acceptance": "正式 root 与独立 root 结果一致。",
+      "tests": [
+        "tests.unit.test_frontmatter_portability.FrontmatterPortabilityTests.test_package_declares_production_yaml_parser_dependency",
+        "tests.unit.test_frontmatter_portability.FrontmatterPortabilityTests.test_fallback_keeps_unquoted_comma_scalar_as_string",
+        "tests.unit.test_cli_version.CLIVersionTests.test_default_state_root_is_project_local_and_explicit_root_wins"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRD-04",
+      "domain": "测试与产品化",
+      "name": "macOS/Linux/Windows",
+      "kind": "product",
+      "vendor": "runtime",
+      "surface": "三平台",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRD-04"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期发布门禁",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-11",
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "PARTIAL",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "抽象 path、shell、process、lock、signal 和 install 行为。",
+      "acceptance": "三平台 CI 核心 suite 全绿。",
+      "tests": [
+        "tests.release.test_package_and_upgrade.PackageAndUpgradeTests.test_repository_ci_matrix_covers_three_platforms_and_live_gate",
+        "tests.release.test_portability_smoke.PortabilitySmokeTests.test_smoke_reports_public_api_current_schema_and_platform"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-4-runtime-bridge-performance-production/evidence.md",
+        "file:openspec/changes/p1-6-phase-one-gap-closure/evidence.md",
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRD-05",
+      "domain": "测试与产品化",
+      "name": "测试分层与零静默 Skip",
+      "kind": "product",
+      "vendor": "runtime",
+      "surface": "CI/Release",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRD-05"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期发布门禁",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-11",
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "区分 hermetic、recorded、live provider、live host、soak；必测缺环境即 gate 不通过。",
+      "acceptance": "证据列出 pass/fail/skip；必测 skip=0。",
+      "tests": [
+        "release:test_operations"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PRD-06",
+      "domain": "测试与产品化",
+      "name": "稳定 CLI/API/Daemon/UI",
+      "kind": "product",
+      "vendor": "runtime",
+      "surface": "产品表面",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRD-06"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期产品化",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-11",
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "单一受支持 CLI、版本化 public API、daemon 和 UI 共享 service/repository。",
+      "acceptance": "package smoke 与 API compatibility tests。",
+      "tests": [
+        "tests.unit.test_cli_version.CLIVersionTests.test_global_version_does_not_require_a_subcommand",
+        "tests.unit.test_outcome_surfaces.OutcomeSurfaceTests.test_packaged_schema_api_resolves_known_resources",
+        "tests.release.test_package_and_upgrade.PackageAndUpgradeTests.test_stable_public_api_exposes_approval_and_dynamic_context_types",
+        "tests.integration.test_execution_fault_matrix.ExecutionFaultMatrixTests.test_cli_api_and_ui_project_the_same_repository_outcome",
+        "tests.e2e.test_runtime_mcp_bridge.RuntimeMcpBridgeTests.test_standard_mcp_stdio_exposes_all_runtime_tools"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRD-07",
+      "domain": "测试与产品化",
+      "name": "Compatibility Doctor",
+      "kind": "product",
+      "vendor": "runtime",
+      "surface": "产品表面",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRD-07"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期产品化",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-11",
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "报告格式字段、provider、host、tool、MCP 健康、降级、冲突和修复建议。",
+      "acceptance": "golden 覆盖缺依赖/版本错/握手失败/混合冲突。",
+      "tests": [
+        "release:test_operations"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PRD-08",
+      "domain": "测试与产品化",
+      "name": "Observability/Trace/Cost",
+      "kind": "product",
+      "vendor": "runtime",
+      "surface": "产品表面",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRD-08"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期产品化",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-11",
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "按 session/turn/workflow/agent/tool/provider 关联日志、trace、usage、latency 和 cost。",
+      "acceptance": "跨层 trace ID 完整；敏感未知字段不影响结构。",
+      "tests": [
+        "tests.integration.test_unified_runtime_path.UnifiedRuntimePathTests.test_strict_skill_uses_one_host_conversation_and_registry_tools",
+        "tests.integration.hosts.test_host_executor.HostConversationExecutorTests.test_provider_turn_automatically_records_session_trace_usage_and_status",
+        "tests.contract.tools.test_tool_provider.ToolProviderTests.test_registry_automatically_records_tool_span_on_session_trace",
+        "tests.integration.test_core_release_closure.CoreReleaseClosureTests.test_observability_persists_trace_lineage_usage_cost_and_unknown_fields"
+      ],
+      "evidence": [
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
+      ],
+      "last_verified": "2026-07-12"
+    },
+    {
+      "id": "PRD-09",
+      "domain": "测试与产品化",
+      "name": "Package/Install/Upgrade/Rollback",
+      "kind": "product",
+      "vendor": "runtime",
+      "surface": "产品发布",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRD-09"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期产品化",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-11",
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "VERIFIED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "可安装产物、依赖锁、配置迁移、升级预检和回滚。",
+      "acceptance": "clean machine install 与 N-1 upgrade/rollback rehearsal。",
+      "tests": [
+        "release:test_package_and_upgrade",
+        "release:clean-venv-smoke"
+      ],
+      "evidence": [
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PRD-10",
+      "domain": "测试与产品化",
+      "name": "版本/弃用/发布说明",
+      "kind": "product",
+      "vendor": "runtime",
+      "surface": "产品发布",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRD-10"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期产品化",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-11",
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "SemVer/schema 策略、deprecation window、capability matrix 和 release evidence。",
+      "acceptance": "release dry-run；破坏变更被 compatibility gate 阻止。",
+      "tests": [
+        "release:test_package_and_upgrade"
+      ],
+      "evidence": [
+        "file:docs/operations/RELEASE_NOTES_1.0.0_CN.md",
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PRD-11",
+      "domain": "测试与产品化",
+      "name": "开发规则长期约束",
+      "kind": "product",
+      "vendor": "runtime",
+      "surface": "OpenSpec/Repo rules",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRD-11"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期持续",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-11",
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "每个 change 引用 P*-* 和能力 ID，执行 PDAC/TDD，证据后才能打勾。",
+      "acceptance": "模板/lint 检查缺 ID、缺 evidence 和提前勾选。",
+      "tests": [
+        "unit:test_capability_catalog",
+        "governance:validate_change_evidence"
+      ],
+      "evidence": [
+        "file:AGENTS.md",
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "PRD-12",
+      "domain": "测试与产品化",
+      "name": "运维手册与故障演练",
+      "kind": "product",
+      "vendor": "runtime",
+      "surface": "产品运维",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#PRD-12"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期产品化",
+      "milestone": "P1.4",
+      "targets": [
+        "P1-11",
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "SUPPORTED",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "备份、恢复、容量、provider/MCP 故障、daemon 重启和升级回滚 runbook。",
+      "acceptance": "按 runbook 完成演练并记录 RTO/RPO。",
+      "tests": [
+        "release:test_operations",
+        "release:test_package_and_upgrade"
+      ],
+      "evidence": [
+        "file:docs/operations/RUNBOOK_CN.md",
+        "openspec-change:p1-4-runtime-bridge-performance-production"
+      ],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "SEC-01",
+      "domain": "延期安全债务",
+      "name": "可信内容边界声明",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "发布文档",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SEC-01"
+      },
+      "requirement": "CORE_REQUIRED",
+      "phase": "一期声明",
+      "milestone": "security-later",
+      "targets": [
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "PARTIAL",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "明确只支持可信 Skill、受控网络和凭据环境，UI 不对不可信网络开放。",
+      "acceptance": "README/UI/release 文案一致。",
+      "tests": [],
+      "evidence": [],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "SEC-02",
+      "domain": "延期安全债务",
+      "name": "统一权限隔离",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "未来安全阶段",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SEC-02"
+      },
+      "requirement": "DEFERRED_SECURITY",
+      "phase": "安全后续",
+      "milestone": "security-later",
+      "targets": [
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "PARTIAL",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "所有原生和 runtime 副作用经过统一策略与系统级隔离。",
+      "acceptance": "不阻断当前阶段，但必须保留债务和风险声明。",
+      "tests": [],
+      "evidence": [],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "SEC-03",
+      "domain": "延期安全债务",
+      "name": "供应链与加载期执行",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "未来安全阶段",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SEC-03"
+      },
+      "requirement": "DEFERRED_SECURITY",
+      "phase": "安全后续",
+      "milestone": "security-later",
+      "targets": [
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "MISSING",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "Skill、hook、MCP helper、动态上下文加载与执行建立明确信任链。",
+      "acceptance": "不阻断当前阶段，不得宣称不可信 Skill 安全。",
+      "tests": [],
+      "evidence": [],
+      "last_verified": "2026-07-11"
+    },
+    {
+      "id": "SEC-04",
+      "domain": "延期安全债务",
+      "name": "Web 控制面与网络边界",
+      "kind": "runtime-core",
+      "vendor": "runtime",
+      "surface": "未来安全阶段",
+      "spec_version": "runtime-v1",
+      "stability": "RUNTIME_EXTENSION",
+      "source": {
+        "type": "verified-inventory",
+        "ref": "claude-codex-mechanism-map.html#SEC-04"
+      },
+      "requirement": "DEFERRED_SECURITY",
+      "phase": "安全后续",
+      "milestone": "security-later",
+      "targets": [
+        "P1-12"
+      ],
+      "dependencies": [
+        "KRN-01"
+      ],
+      "status": "MISSING",
+      "execution_modes": [
+        "runtime"
+      ],
+      "contract": "认证、Origin/CSRF、协议/SSRF、凭据和 secret redaction 完整治理。",
+      "acceptance": "不阻断当前阶段；开放部署前为硬门禁。",
+      "tests": [],
+      "evidence": [],
+      "last_verified": "2026-07-11"
+    }
+  ]
+}

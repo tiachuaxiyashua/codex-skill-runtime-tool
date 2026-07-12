@@ -553,6 +553,24 @@ The earlier schema 15 wheel section is intermediate evidence and is superseded b
   aggregate count above without changing the final wheel hash; a new wheel will be built by the pushed CI
   matrix on each target platform.
 
+## PDCA cycle 30: first remote portability run
+
+- PLAN/DO: commit `38158fc` was pushed to `feat/universal-runtime-p1`; GitHub Actions run `29186823183`
+  started the required macOS, Ubuntu and Windows matrix for Python 3.9 and 3.12.
+- CHECK/RED: all six jobs failed. Five failed while building the wheel because the workflow disabled PEP 517
+  isolation without installing its declared backend (`Cannot import setuptools.build_meta` or
+  `invalid command bdist_wheel`). Ubuntu 3.9 reached the release gate and exposed two clean-checkout/Linux
+  defects: `HST-10` referenced an ignored local screenshot under `test-results`, and the bash timeout liveness
+  assertion observed a terminated descendant PID as still present.
+- ACT/GREEN: the workflow now uses isolated PEP 517 builds and `pyproject.toml` explicitly declares both
+  `setuptools` and `wheel`; the catalog retains durable OpenSpec/UI E2E evidence and no longer depends on an
+  ephemeral screenshot. Bash commands now run in an owned process group and timeout force-closes the complete
+  tree before returning a structured timeout. Two new release/governance assertions first failed on the old
+  workflow/catalog, then those assertions plus both bash timeout regressions passed. The exact isolated wheel
+  command built `universal_agent_runtime-1.0.0-py3-none-any.whl` locally.
+- `PRD-04` remains `PARTIAL` until a new commit produces six successful remote jobs and six retained
+  portability artifacts. The first failed run is diagnostic evidence, not release qualification.
+
 `python3 scripts/capability_catalog.py phase-exit --phase P1` intentionally exits nonzero with exactly 5
 capability blockers. The local closure matrix contains the same 5 IDs exactly once:
 

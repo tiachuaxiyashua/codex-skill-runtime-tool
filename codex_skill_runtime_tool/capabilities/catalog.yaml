@@ -2956,8 +2956,7 @@
       "evidence": [
         "file:openspec/changes/p1-4-runtime-bridge-performance-production/evidence.md",
         "file:openspec/changes/p1-6-phase-one-gap-closure/evidence.md",
-        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md",
-        "file:codex-skill-runtime-core/test-results/hst10-agent-view/computer-93c7a176ef2f4efba8a573c08993457b.png"
+        "file:openspec/changes/p1-8-phase-one-release-closure/evidence.md"
       ],
       "last_verified": "2026-07-12"
     },

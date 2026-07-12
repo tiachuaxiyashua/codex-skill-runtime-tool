@@ -34,6 +34,11 @@ class CapabilityCatalogTests(unittest.TestCase):
         self.assertTrue(
             any("agents/openai.yaml" in json.dumps(entry) for entry in capabilities)
         )
+        self.assertFalse(any(
+            evidence.startswith("file:") and "/test-results/" in evidence
+            for entry in capabilities
+            for evidence in entry["evidence"]
+        ))
 
     def test_duplicate_id_and_unknown_dependency_are_reported_together(self) -> None:
         catalog_module = load_catalog_module()

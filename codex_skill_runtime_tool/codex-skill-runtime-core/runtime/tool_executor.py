@@ -3,8 +3,10 @@
 import glob as glob_module
 import fnmatch
 import json
+import os
 import re
 import shlex
+import signal
 import subprocess
 import threading
 import time
@@ -77,6 +79,45 @@ def _decoded_process_output(value: Any) -> str:
     if isinstance(value, bytes):
         return value.decode("utf-8", errors="replace")
     return str(value)
+
+
+def _run_shell_command(command: str, *, cwd: Path, timeout: int) -> subprocess.CompletedProcess[str]:
+    process_options: dict[str, Any] = {}
+    if os.name == "nt":
+        process_options["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    else:
+        process_options["start_new_session"] = True
+    process = subprocess.Popen(
+        command,
+        cwd=str(cwd),
+        shell=True,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        **process_options,
+    )
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                capture_output=True,
+                check=False,
+            )
+        else:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        stdout, stderr = process.communicate()
+        raise subprocess.TimeoutExpired(
+            command,
+            timeout,
+            output=stdout if stdout else exc.output,
+            stderr=stderr if stderr else exc.stderr,
+        ) from exc
+    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
 
 
 class ToolExecutor:
@@ -423,14 +464,8 @@ class ToolExecutor:
         command = str(parameters["command"])
         if self.hooks.is_denied_bash(command):
             raise ToolExecutionError(f"bash command denied by .claude/settings.json: {command}")
-        completed = subprocess.run(
-            command,
-            cwd=str(self.project_root),
-            shell=True,
-            text=True,
-            capture_output=True,
-            timeout=int(parameters.get("timeout", 120)),
-            check=False,
+        completed = _run_shell_command(
+            command, cwd=self.project_root, timeout=int(parameters.get("timeout", 120)),
         )
         status = "OK" if completed.returncode == 0 else "ERROR"
         return ToolResult(

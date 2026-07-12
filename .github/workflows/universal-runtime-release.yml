@@ -26,7 +26,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Build wheel
         working-directory: codex_skill_runtime_tool/codex-skill-runtime-core
-        run: python -m pip wheel . --no-deps --no-build-isolation -w ../dist
+        run: python -m pip wheel . --no-deps -w ../dist
       - name: Install built wheel
         working-directory: codex_skill_runtime_tool/codex-skill-runtime-core
         run: python -m pip install --find-links ../dist universal-agent-runtime==1.0.0
